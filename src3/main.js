@@ -56,6 +56,7 @@ import { shaftStrength } from './world3d/sunShaftMath.js';
 import { createPlanes3D } from './world3d/planes3d.js';
 import { createRoadCrew } from './world3d/roadcrew3d.js'; // showpiece: the road crew (#95)
 import { createDuster3D } from './world3d/duster3d.js'; // #90 crop duster, mission 1
+import { createBalloon3D } from './world3d/balloon3d.js'; // #101 hot-air balloon, mission 1
 import { createTow } from './tow3d.js';
 import { createOnFoot } from './onfoot.js';
 import { WALK, localsAround, carGap } from '../src/game/onfoot.js';
@@ -142,6 +143,7 @@ let planes = null; // light planes, in a region with an airfield
 let sunShafts = null; // beams through the breaking cloud (#102, ?sunshafts=off|now)
 let crew = null; // the road crew showpiece (#95, ?showpieces=on|off)
 let duster = null; // the crop duster over Highway 9 (#90)
+let balloon = null; // the hot-air balloon far off (#101)
 let lightning = null; // lightning flashes in heavy rain (round 12)
 let thunder = null; // when and where they strike (src/game/thunder.js)
 let wetness = null;
@@ -167,7 +169,7 @@ function disposeRegion() {
   const n = gpuSet ? disposeTracked(gpuSet, keep) : 0;
   scene.clear();
   renderer.renderLists.dispose();
-  scene = scenery = collider = world3d = amb = amb3d = dh = rain3d = planes = sunShafts = crew = duster = lightning = thunder = null;
+  scene = scenery = collider = world3d = amb = amb3d = dh = rain3d = planes = sunShafts = crew = duster = balloon = lightning = thunder = null;
   gpuSet = null;
   return n;
 }
@@ -254,6 +256,7 @@ async function buildRegion(id, title, quiet = false, mission = 0) {
     planes = createPlanes3D(scene, WORLD, world3d.terrain);
     crew = createRoadCrew({ scene, world: WORLD, terrain: world3d.terrain, collider, params });
     duster = createDuster3D(scene, WORLD, world3d.terrain, params); // ?duster=off|now
+    balloon = createBalloon3D(scene, WORLD, world3d.terrain, params); // ?balloon=off|now
     // The tow truck that comes after a breakdown (src3/tow3d.js).
     tow.attach(scene, world3d);
     // Lightning in heavy rain; its thunder is played by the audio.
@@ -617,6 +620,7 @@ function frame(now) {
     if (planes) planes.update(state.clockMinutes * 60, camera, scene.fog.color, wetness.rain, listener);
     if (duster) duster.update(state.missionIndex, state.clockMinutes * 60, camera, listener);
   }
+  if (balloon) balloon.update(state.missionIndex, state.clockMinutes * 60, camera, scene.fog.color);
   if (crew) crew.update(dt, { camera, ear, detail: res.detail, paused: runtime.paused, missionIndex: state.missionIndex });
   // Lightning in heavy rain, and its thunder 3 s per km later.
   if (!runtime.paused && thunder) {
@@ -1099,6 +1103,7 @@ function exposeDebug() {
   window.__rain3d = rain3d;
   window.__planes = planes;
   window.__duster = duster;
+  window.__balloon = balloon;
   window.__towScene = tow;
   window.__foot = foot;
   window.__collider = collider;
