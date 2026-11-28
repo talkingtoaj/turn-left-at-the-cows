@@ -38,6 +38,13 @@ try {
   await page.goto(`${base}/three.html`);
   await page.waitForSelector('button', { timeout: 60000 });
   await page.keyboard.press('Enter');
+  // Mission 1 with the key start: Darlene's note, then the mission card, open on
+  // the start screen first; closing the card turns the key and starts the game.
+  for (const id of ['#intro-card', '#mission-card']) {
+    await page.waitForSelector(id, { timeout: 60000 });
+    await page.waitForTimeout(400); // the cards ignore keys for their first 300 ms
+    await page.keyboard.press('Enter');
+  }
   // Wait for the scene, but stop as soon as an error shows up.
   const until = Date.now() + 180000;
   while (!(await page.evaluate(() => !!(window.__three && window.__state)))) {
@@ -46,7 +53,8 @@ try {
     await page.waitForTimeout(500);
   }
   const startFrame = await page.evaluate(() => window.__three.renderer.info.render.frame);
-  await page.keyboard.press('Enter'); // close the mission card
+  await page.waitForFunction(() => !document.querySelector('.sp-keysvg'), null, { timeout: 120000 }); // the key turned and the fly-out ended
+  if (await page.$('#mission-card')) errors.push('the mission card opened again in the game (the start screen already showed it)');
   await page.waitForTimeout(RUN_MS);
   const frames = (await page.evaluate(() => window.__three.renderer.info.render.frame)) - startFrame;
   if (frames < 2) errors.push(`only ${frames} frames drawn in ${RUN_MS / 1000} s`);

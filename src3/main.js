@@ -1113,7 +1113,7 @@ function exposeDebug() {
 // The region may already be built (preloadMenu): then this only places the
 // car. If that build is still going, its load screen shows now.
 let started = false;
-// opts (src3/boot.js, from the start screen's key): { wake, crankAt, fly, rect, setFly }.
+// opts (src3/boot.js, from the start screen's key): { wake, crankAt, briefed, fly, rect, setFly }.
 export async function startGame(index = 0, opts = null) {
   started = true;
   const t0 = performance.now();
@@ -1128,6 +1128,7 @@ export async function startGame(index = 0, opts = null) {
   index = resolveIndex(index);
   const spotName = params.get('spot');
   jumpToMission(state, index);
+  if (opts && opts.briefed) state.briefPending = false; // the start screen showed the cards
   const m = MISSIONS[index];
   // A review spot in the mission's own region skips its approach leg (so does ?shifts=now).
   if (m.approach && ((spotName && spotRegion(spotName) === m.region) || params.get('shifts') === 'now')) {

@@ -18,6 +18,8 @@ import { available as mapsAvailable } from '../net/mapsApi.js';
 import { getRecords, recordRows } from '../net/records.js';
 import { touristFor } from '../game/tourists.js';
 import { tipsEnabled, setTipsEnabled } from '../game/tips.js';
+import { openIntroCard, introSeen } from './introCard.js';
+import { openMissionCard } from './missionCard.js';
 import { WAKE_MS, MARKS, CATCH_MS, CRANK_FROM_MS, startsWithKey, keyTurn, newChain, stepChain, restSway } from '../../src3/keystart.js';
 
 export const TITLE = 'Turn Left at the Cows';
@@ -500,6 +502,7 @@ export function showSplash({ version = '3d', load, preferred = null, phone = fal
     resolveStarted = r;
   });
   let going = false;
+  let briefed = false; // the cards were shown here (a retry after an error skips them)
   start = async (index) => {
     if (going) return;
     going = true;
@@ -507,11 +510,21 @@ export function showSplash({ version = '3d', load, preferred = null, phone = fal
     unlockAudio();
     const buttons = [...root.querySelectorAll('button')];
     for (const b of buttons) b.disabled = true;
-    if (btn) btn.querySelector('b').textContent = 'Starting…';
     if (errBox) errBox.remove();
     // The dash wakes (CSS) while the game starts; the game waits for it.
     // Only mission 1 gets the key turn and the fly-out (#98); the rest jump straight in.
     const waking = (keystart === 'fly' || keystart === 'wake') && startsWithKey(MISSION_LIST[index].id);
+    // With the key start, Darlene's note and the mission card come first, here,
+    // so nothing covers the key turn and the fly-out (the game skips its own card).
+    if (waking && !briefed) {
+      await new Promise((done) => {
+        const mission = () => openMissionCard(index, { onClose: done });
+        if (introSeen()) mission();
+        else openIntroCard({ onClose: mission });
+      });
+      briefed = true;
+    }
+    if (btn) btn.querySelector('b').textContent = 'Starting…';
     let wake = Promise.resolve();
     if (waking) {
       turnAt = performance.now();
@@ -521,6 +534,7 @@ export function showSplash({ version = '3d', load, preferred = null, phone = fal
       await load(index, waking ? {
         wake,
         crankAt: turnAt + CRANK_FROM_MS, // the engine sound waits for START
+        briefed, // the start screen showed the note and the mission card
         rect: () => api.windshieldRect(),
         // The painting (when the world was not drawn behind the glass yet) goes at once.
         setFly: (p) => { root.classList.add('sp-flying'); root.style.setProperty('--fly', String(p)); },
