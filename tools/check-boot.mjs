@@ -5,7 +5,8 @@
 //
 // Starts its own Vite server. Missing private assets (assets.txt) only cause
 // failed loads and undecodable sounds, which are ignored; any other uncaught
-// error, console error or failed game load fails.
+// error, console error or failed game load fails. Outside CI it also fails
+// when the radio's station files don't load (the radio would be silent).
 
 import { createServer } from 'vite';
 import { launchChromium } from './browser.mjs';
@@ -33,6 +34,14 @@ try {
     if (m.type() !== 'error') return;
     if (/Failed to load resource|404|net::ERR_/.test(t)) return; // private assets absent
     errors.push(`console: ${t}`);
+  });
+  // The radio's station files (private assets): each must come back as audio.
+  // In CI they are absent on purpose, so this part only runs locally.
+  const radioFiles = [];
+  page.on('response', (r) => {
+    if (/\/radio\/[^/]+\/[^/]+\.mp3$/.test(new URL(r.url()).pathname)) {
+      radioFiles.push({ path: new URL(r.url()).pathname, audio: r.ok() && /audio\//.test(r.headers()['content-type'] || '') });
+    }
   });
   // Mission 1 with its weather opening, as a new player sees it.
   await page.goto(`${base}/three.html`);
@@ -62,6 +71,15 @@ try {
   const radio = await page.evaluate(() => ({ on: window.__radio.state.on, volume: window.__radio.volume }));
   if (!radio.on) errors.push('the radio is off at the start (it should start on, #87)');
   if (radio.volume !== 0.75) errors.push(`the radio starts at ${radio.volume * 100}% (should be 75%, #87)`);
+  // The radio actually plays: its station files load as audio (not the web
+  // page a missing file gets). Locally only; CI has no private assets.
+  if (process.env.CI) console.log('check:boot: CI, radio files not checked (private assets)');
+  else {
+    const bad = radioFiles.filter((f) => !f.audio);
+    const dead = await page.evaluate(() => window.__radio.state.dead);
+    if (!radioFiles.length) errors.push('the radio asked for no station files in the first seconds');
+    else if (bad.length || dead) errors.push(`the radio is silent: ${bad.length ? bad.map((f) => f.path).join(', ') + ' did not load as audio' : 'its station is marked dead'}. Run \`npm run assets\` to pull the private files.`);
+  }
   ok = errors.length === 0;
   console.log(`check:boot: scene up, ${frames} frames drawn`);
 } catch (e) {
