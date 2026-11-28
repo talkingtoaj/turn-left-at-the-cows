@@ -124,7 +124,8 @@ RECIPES = [
     ('car/creak1', f'{FS}/508278.ogg', 0, 1.4, 'oneshot', 'highpass=f=120', -3),
     ('car/creak2', f'{FS}/508278.ogg', 3.5, 1.5, 'oneshot', 'highpass=f=120', -3),
     ('car/creak3', f'{FS}/508278.ogg', 8, 1.5, 'oneshot', 'highpass=f=120', -3),
-    ('car/ignition', f'{FS}/138099.ogg', 0.1, 1.8, 'oneshot', 'highpass=f=60,lowpass=f=3500', -3),
+    # The owner picked this start (28 Nov 2026): crank, catch, a short idle fading out.
+    ('car/ignition', f'{FS}/479351.ogg', 0.585, 2.865, 'oneshot', 'highpass=f=60,lowpass=f=3500,afade=t=out:st=2.25:d=0.6', -5),
     ('car/window_wind', f'{FS}/506910.ogg', 2, 14, 'loop', 'highpass=f=120,lowpass=f=4500', -22),
     # SPEC 9q (#39): traffic engines, heard from outside. A dually diesel idle
     # for trucks and pickups, a small petrol idle for the cars; the game

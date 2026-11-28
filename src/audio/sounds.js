@@ -9,10 +9,19 @@ export const soundUrl = (id) => `${BASE}sounds/${id}.mp3`;
 // Engine loops and the RPM each one sounds right at (playback rate 1).
 // The files are pitched (tools/sounds/process.py) so all three sit on one
 // curve, pitch ~ sqrt(rpm), which keeps the crossfade smooth.
+// ?engine=b tries set b: loops cut from the ignition recording's idle
+// (tools/sounds/engine_b.py), so the car sounds like the one that started.
+const ENGINE_SET = (() => {
+  try {
+    return new URLSearchParams(globalThis.location?.search || '').get('engine') === 'b' ? 'engine/b_' : 'engine/';
+  } catch (e) {
+    return 'engine/';
+  }
+})();
 export const ENGINE_LAYERS = [
-  { id: 'engine/idle', rpm: 900 },
-  { id: 'engine/mid', rpm: 2000 },
-  { id: 'engine/high', rpm: 3600 },
+  { id: ENGINE_SET + 'idle', rpm: 900 },
+  { id: ENGINE_SET + 'mid', rpm: 2000 },
+  { id: ENGINE_SET + 'high', rpm: 3600 },
 ];
 // Pitch follows sqrt(rpm / layer rpm), capped so the high loop never turns shrill.
 const RATE_MIN = 0.8;
@@ -46,6 +55,9 @@ export const SOUND_GROUPS = [
       { id: 'engine/idle', kind: 'loop', label: 'Idle / low RPM' },
       { id: 'engine/mid', kind: 'loop', label: 'Mid RPM' },
       { id: 'engine/high', kind: 'loop', label: 'High RPM' },
+      { id: 'engine/b_idle', kind: 'loop', label: 'Set b (?engine=b): idle, from the ignition car' },
+      { id: 'engine/b_mid', kind: 'loop', label: 'Set b (?engine=b): mid RPM' },
+      { id: 'engine/b_high', kind: 'loop', label: 'Set b (?engine=b): high RPM' },
       { id: 'engine/reverse', kind: 'loop', label: 'Reversing' },
     ],
   },
