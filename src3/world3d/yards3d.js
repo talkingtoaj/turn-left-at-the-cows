@@ -13,6 +13,32 @@ import { addBrokenRail, postCap } from './fences3d.js';
 const I = new THREE.Matrix4();
 const POST = 0x5a4630;
 const RAIL = 0x8a6c4a;
+const PICKET = 0xe3ded0; // painted white
+const PICKET_GAP = 0.36; // metres from one picket to the next
+
+// A white picket fence along one run: a square post at each point, two rails
+// between, and a picket every PICKET_GAP metres between the posts. All into one
+// Tris set (one colour).
+function picketRun(T, id, pts, hs, H, A) {
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    T.beam([p.x, hs[i] - 0.2, p.y], [p.x, hs[i] + 1.1, p.y], 0.16, 0.16);
+    postCap(T, p.x, hs[i] + 1.1, p.y, 0.16, 0.05);
+    if (A) A.circle(id, 'fence_post', p.x, p.y, 0.08, hs[i] - 0.2);
+    const q = pts[i + 1];
+    if (!q) continue;
+    for (const up of [0.3, 0.75]) T.beam([p.x, hs[i] + up, p.y], [q.x, hs[i + 1] + up, q.y], 0.07, 0.04);
+    if (A) A.span({ id, kind: 'fence_rail', a: [p.x, hs[i] + 0.3, p.y], b: [q.x, hs[i + 1] + 0.3, q.y], clear: 0.2 });
+    const len = Math.hypot(q.x - p.x, q.y - p.y);
+    const m = Math.max(1, Math.round(len / PICKET_GAP));
+    for (let k = 1; k < m; k++) {
+      const x = p.x + ((q.x - p.x) * k) / m;
+      const y = p.y + ((q.y - p.y) * k) / m;
+      const h = H(x, y);
+      T.beam([x, h - 0.05, y], [x, h + 0.92, y], 0.07, 0.05);
+    }
+  }
+}
 
 export function buildYardFences(world, terrain, batch, scenery) {
   const H = (x, y) => terrain.heightAt(x, y);
@@ -22,6 +48,10 @@ export function buildYardFences(world, terrain, batch, scenery) {
     const rails = new Tris();
     f.runs.forEach((pts, r) => {
       const hs = pts.map((p) => H(p.x, p.y));
+      if (f.style === 'picket') {
+        picketRun(posts, f.id, pts, hs, H, A);
+        return;
+      }
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i];
         const h0 = hs[i];
@@ -42,7 +72,7 @@ export function buildYardFences(world, terrain, batch, scenery) {
         }
       }
     });
-    for (const [t, color] of [[posts, POST], [rails, RAIL]]) {
+    for (const [t, color] of f.style === 'picket' ? [[posts, PICKET]] : [[posts, POST], [rails, RAIL]]) {
       const g = t.geometry();
       if (g) batch.add(g, I, color, { cast: true });
     }

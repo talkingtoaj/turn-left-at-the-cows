@@ -9,6 +9,7 @@ import {
 import { pickFallenTrees } from '../world/fallenTrees.js';
 import { planTreeRows, planDeadTrees } from '../world/treeRows.js';
 import { AIRFIELD, airfieldFrame } from '../world/airfield.js';
+import { drivewayPads } from '../world/driveways.js';
 
 // Gas station, in the building's local frame (w = 22, h = 14).
 export const GAS = {
@@ -392,8 +393,15 @@ export function fenceSolids(world) {
 }
 
 // Yards and fields drawn on the ground. Not solid, but trees keep off them.
-// kind: 'concrete' | 'yard' | 'field' | 'gravel'
+// kind: 'concrete' | 'yard' | 'field' | 'gravel' | 'track'
+// Driveways (#103, src/world/driveways.js) are pads too, flagged drive: true.
 export function makePads(world) {
+  const pads = basePads(world);
+  return [...pads, ...drivewayPads(world, pads)];
+}
+
+// The pads without the driveways. World building (src/world/fill.js) uses these so adding drives never moves a field, prop or windbreak.
+export function basePads(world) {
   const pads = [];
   for (const b of world.buildings) {
     if (b.kind === 'gas') pads.push({ kind: 'concrete', x: b.x, y: b.y - 2, w: b.w + 12, h: b.h + 10, angle: b.angle || 0 });
@@ -544,7 +552,9 @@ export function farEdge(world, poly) {
 export function generateScenery(world) {
   const rng = makeRng(world.seed);
   const pads = makePads(world);
-  const reject = makeTreeRejector(world, pads);
+  // Trees dodge the drives after the fact (see the end), not while they are
+  // placed: a drive that rejected a candidate would shift every tree after it.
+  const reject = makeTreeRejector(world, pads.filter((p) => !p.drive));
   const trees = [];
 
   // Keep trees from overlapping each other using a coarse grid.
@@ -707,5 +717,26 @@ export function generateScenery(world) {
     addTreeToGrid(t);
   }
 
+  const drives = pads.filter((p) => p.drive);
+  const clear = drives.length ? standing.filter((t) => !drives.some((p) => Math.abs(t.x - p.x) < 80 && Math.abs(t.y - p.y) < 80 && circleHitsRect(t.x, t.y, 5, p))) : standing;
+  // Trees on a drive step aside (same trees, same order: the traffic and the
+  // hazards read the list, and a shorter one would shift their random streams).
+  for (const p of pads) {
+    if (!p.drive) continue;
+    const a = ((p.angle || 0) * Math.PI) / 180;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    for (const t of standing) {
+      if (Math.abs(t.x - p.x) > p.w + p.h || Math.abs(t.y - p.y) > p.w + p.h || !circleHitsRect(t.x, t.y, 5, p)) continue;
+      const dx = t.x - p.x;
+      const dy = t.y - p.y;
+      const lx = dx * c + dy * s;
+      const ly = -dx * s + dy * c;
+      const side = lx < 0 ? -1 : 1;
+      const nx = side * (p.w / 2 + 5.5);
+      t.x = p.x + nx * c - ly * s;
+      t.y = p.y + nx * s + ly * c;
+    }
+  }
   return { trees: standing, pads, bushes, fallen };
 }
