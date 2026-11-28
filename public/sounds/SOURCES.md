@@ -100,6 +100,7 @@ Round 13 (sound layers, ticket 26): 10 new files, all Freesound CC0 (each checke
 | car/creak1.mp3 | 508278 | Old_Truck_Metal_Squeaks-Creaks-Rattle-Impact_Small_Squeaks_C (0 to 1.4 s) | dilsun | https://freesound.org/people/dilsun/sounds/508278/ |
 | car/creak2.mp3 | 508278 | Old_Truck_Metal_Squeaks-Creaks-Rattle-Impact_Small_Squeaks_C (3.5 to 5 s) | dilsun | https://freesound.org/people/dilsun/sounds/508278/ |
 | car/creak3.mp3 | 508278 | Old_Truck_Metal_Squeaks-Creaks-Rattle-Impact_Small_Squeaks_C (8 to 9.5 s) | dilsun | https://freesound.org/people/dilsun/sounds/508278/ |
+| car/key_click1.mp3, key_click2.mp3 | 818298 | Key Turn without Ignition: the two detent clicks (0.395 s and 1.545 s), for the key turn on the start screen (#98) | microman502 | https://freesound.org/people/microman502/sounds/818298/ |
 | car/ignition.mp3 | 479351 | Car Engine Starting (0.585 to 3.45 s; picked by the owner 28 Nov 2026, replacing 138099) | Grasopt | https://freesound.org/people/Grasopt/sounds/479351/ |
 | engine/b_idle.mp3, b_mid.mp3, b_high.mp3 | 479351 | Car Engine Starting: the steady idle, 1.40 to 2.01 s, looped on whole engine pulses; mid and high sped up x1.49 and x2 (`tools/sounds/engine_b.py`). The default engine since 28 Nov 2026 (owner's pick); `?engine=old` plays the earlier loops | Grasopt | https://freesound.org/people/Grasopt/sounds/479351/ |
 | car/window_wind.mp3 | 506910 | Ambiance_Wind_Forest_Calm_Loop_Stereo.wav (2 to 16 s) | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/506910/ |

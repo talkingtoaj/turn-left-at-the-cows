@@ -126,6 +126,9 @@ RECIPES = [
     ('car/creak3', f'{FS}/508278.ogg', 8, 1.5, 'oneshot', 'highpass=f=120', -3),
     # The owner picked this start (28 Nov 2026): crank, catch, a short idle fading out.
     ('car/ignition', f'{FS}/479351.ogg', 0.585, 2.865, 'oneshot', 'highpass=f=60,lowpass=f=3500,afade=t=out:st=2.25:d=0.6', -5),
+    # The key's detent clicks on the start screen (#98): two real clicks from one key turn.
+    ('car/key_click1', f'{FS}/818298.ogg', 0.395, 0.185, 'oneshot', 'highpass=f=150', -12),
+    ('car/key_click2', f'{FS}/818298.ogg', 1.545, 0.10, 'oneshot', 'highpass=f=150', -12),
     ('car/window_wind', f'{FS}/506910.ogg', 2, 14, 'loop', 'highpass=f=120,lowpass=f=4500', -22),
     # SPEC 9q (#39): traffic engines, heard from outside. A dually diesel idle
     # for trucks and pickups, a small petrol idle for the cars; the game

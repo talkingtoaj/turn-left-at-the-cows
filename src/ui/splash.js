@@ -14,6 +14,7 @@ import { loadProgress, nextUnfinishedIndex, canSaveProgress } from '../game/prog
 import { timerText } from '../hud/format.js';
 import { milesText } from '../units.js';
 import { unlockAudio, sharedAudioContext, isMuted, setMuted, onMuteChange } from '../audio/context.js';
+import { soundUrl } from '../audio/sounds.js';
 import { available as mapsAvailable } from '../net/mapsApi.js';
 import { getRecords, recordRows } from '../net/records.js';
 import { touristFor } from '../game/tourists.js';
@@ -497,6 +498,18 @@ export function showSplash({ version = '3d', load, preferred = null, phone = fal
   };
   window.addEventListener('keydown', onKey, true);
 
+  // The key's detent clicks: two real clicks from one key turn (Freesound
+  // 818298), fetched now and decoded when Play unlocks the sound.
+  const keyTurns = !!keyBtn && (keystart === 'fly' || keystart === 'wake');
+  const clickBytes = keyTurns
+    ? ['car/key_click1', 'car/key_click2'].map((id) => fetch(soundUrl(id)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null))
+    : [];
+  let clicks = null;
+  const loadClicks = (c) => {
+    if (clicks || !c) return;
+    clicks = [];
+    clickBytes.forEach((p, i) => p.then((ab) => ab && c.decodeAudioData(ab)).then((b) => { if (b) clicks[i] = b; }).catch(() => {}));
+  };
   let resolveStarted;
   const started = new Promise((r) => {
     resolveStarted = r;
@@ -508,6 +521,7 @@ export function showSplash({ version = '3d', load, preferred = null, phone = fal
     going = true;
     // Inside the click or key handler: the only place Safari lets sound start.
     unlockAudio();
+    loadClicks(sharedAudioContext());
     const buttons = [...root.querySelectorAll('button')];
     for (const b of buttons) b.disabled = true;
     if (errBox) errBox.remove();
@@ -563,34 +577,35 @@ export function showSplash({ version = '3d', load, preferred = null, phone = fal
   };
   // The key and its keychain: sways at rest, turns by itself on a mission 1 start.
   let turnAt = 0;
-  if (keyBtn && (keystart === 'fly' || keystart === 'wake')) {
+  if (keyTurns) {
     const turner = keyBtn.querySelector('.sp-keyturn');
     const chainEl = keyBtn.querySelector('.sp-chain');
     const chain = newChain(0);
     const born = performance.now();
     let last = born;
     let lastMark = 0;
-    const tick = () => {
+    // OFF to ACC and ON to START share one click, ACC to ON the other; the
+    // spring back from START to ON is softer.
+    const tick = (from, to) => {
       const c = sharedAudioContext();
       if (!c || c.state !== 'running' || isMuted()) return;
-      const t = c.currentTime;
-      const o = c.createOscillator();
+      const buf = clicks && clicks[to === 2 ? 1 : 0];
+      if (!buf) return;
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = to === 3 ? 0.94 : 1;
       const g = c.createGain();
-      o.type = 'square';
-      o.frequency.setValueAtTime(1500, t);
-      o.frequency.exponentialRampToValueAtTime(300, t + 0.03);
-      g.gain.setValueAtTime(0.06, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-      o.connect(g).connect(c.destination);
-      o.start(t);
-      o.stop(t + 0.06);
+      g.gain.value = to < from ? 0.5 : 1;
+      src.connect(g).connect(c.destination);
+      src.onended = () => g.disconnect();
+      src.start();
     };
     const frame = () => {
       if (!keyBtn.isConnected) return;
       const now = performance.now();
       const ms = turnAt ? now - turnAt : 0;
       const { deg, mark } = keyTurn(ms);
-      if (mark !== lastMark) { if (turnAt) tick(); lastMark = mark; }
+      if (mark !== lastMark) { if (turnAt) tick(lastMark, mark); lastMark = mark; }
       turner.setAttribute('transform', 'translate(75 70) rotate(' + deg.toFixed(2) + ')');
       const rad = (deg * Math.PI) / 180;
       const px = 75 + KEY_HOLE * Math.sin(rad);
