@@ -16,12 +16,13 @@ ok(!balloonAt(-1).visible, 'hidden before it appears');
 ok(balloonAt(0).visible, 'visible when it appears');
 ok(OPENING.SKY_CLEAR < 120, 'the storm has cleared inside the first two minutes');
 
-// Distance from the highway point near the start: 1 to 3 km while it is early.
+// Distance from the highway point near the start: 0.6 to 3 km while it is early
+// (it starts about 1.2 km off and drifts toward the road).
 const r = DUSTER.road;
 const dist = (s) => Math.hypot(s.x - r.x, s.y - r.y);
 for (const t of [0, 60, 180, 300]) {
   const s = balloonAt(t);
-  ok(dist(s) > 1000 && dist(s) < 3000, 'between 1 and 3 km away at ' + t + ' s, got ' + dist(s).toFixed(0));
+  ok(dist(s) > 600 && dist(s) < 3000, 'between 0.6 and 3 km away at ' + t + ' s, got ' + dist(s).toFixed(0));
 }
 // Over the first few minutes the balloon is 150 to 400 m up, always.
 for (let t = 0; t <= 1800; t += 5) {

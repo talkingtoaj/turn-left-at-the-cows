@@ -13,7 +13,7 @@
 
 export const BALLOON = {
   // WHERE: all of these are meant to be moved by a human.
-  start: { x: 3400, y: 1400 }, // metres. About 1.8 km from Highway 9 near the start, ahead of the car, north of the road
+  start: { x: 2900, y: 1500 }, // metres. About 1.1 km ahead of the car on Highway 9's east leg; it drifts west-northwest over the road near the turn north
   startAlt: 170, // metres above the ground when it appears
   cruiseAlt: 340, // metres above the ground once it has finished rising
   riseSec: 300, // seconds it takes to rise from startAlt to cruiseAlt (slow at first, then eases)
