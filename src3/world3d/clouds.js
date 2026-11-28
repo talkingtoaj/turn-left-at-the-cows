@@ -39,11 +39,9 @@ const VERT_BODY = `
   cloudW = modelMatrix * cloudW;
   vCloudXZ = cloudW.xz;
 `;
-const FRAG_HEAD = `
-varying vec2 vCloudXZ;
-uniform vec2 uCloudOff;
-uniform float uCloudAmt;
-uniform float uCloudThr;
+// The noise functions, shared with the sun shafts (sunshafts3d.js, #102), which
+// need uCloudOff and uCloudThr declared before them.
+export const CLOUD_SHADE_GLSL = `
 float cloudHash( vec2 i ) { return fract( sin( dot( i, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 float cloudNoise( vec2 p ) {
   vec2 i = floor( p );
@@ -60,6 +58,12 @@ float cloudShade( vec2 p ) {
   return smoothstep( uCloudThr - 0.1, uCloudThr + 0.1, n );
 }
 `;
+const FRAG_HEAD = `
+varying vec2 vCloudXZ;
+uniform vec2 uCloudOff;
+uniform float uCloudAmt;
+uniform float uCloudThr;
+${CLOUD_SHADE_GLSL}`;
 const FRAG_BODY = `
 if ( uCloudAmt > 0.0 ) gl_FragColor.rgb *= 1.0 - uCloudAmt * cloudShade( vCloudXZ ) * vec3( 1.0, 0.92, 0.82 );
 #include <fog_fragment>`;
