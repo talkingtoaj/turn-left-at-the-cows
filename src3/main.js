@@ -51,6 +51,8 @@ import { districtsFor } from '../src/world/districts.js';
 import { createWetness } from '../src/game/wetness.js';
 import { createWeatherClock } from './look/weather.js';
 import { createRain3D } from './world3d/rain3d.js';
+import { createSunShafts } from './world3d/sunshafts3d.js'; // sun shafts in mission 1's clearing (#102)
+import { shaftStrength } from './world3d/sunShaftMath.js';
 import { createPlanes3D } from './world3d/planes3d.js';
 import { createRoadCrew } from './world3d/roadcrew3d.js'; // showpiece: the road crew (#95)
 import { createDuster3D } from './world3d/duster3d.js'; // #90 crop duster, mission 1
@@ -137,6 +139,7 @@ let amb3d = null;
 let dh = null;
 let rain3d = null;
 let planes = null; // light planes, in a region with an airfield
+let sunShafts = null; // beams through the breaking cloud (#102, ?sunshafts=off|now)
 let crew = null; // the road crew showpiece (#95, ?showpieces=on|off)
 let duster = null; // the crop duster over Highway 9 (#90)
 let lightning = null; // lightning flashes in heavy rain (round 12)
@@ -164,7 +167,7 @@ function disposeRegion() {
   const n = gpuSet ? disposeTracked(gpuSet, keep) : 0;
   scene.clear();
   renderer.renderLists.dispose();
-  scene = scenery = collider = world3d = amb = amb3d = dh = rain3d = planes = crew = duster = lightning = thunder = null;
+  scene = scenery = collider = world3d = amb = amb3d = dh = rain3d = planes = sunShafts = crew = duster = lightning = thunder = null;
   gpuSet = null;
   return n;
 }
@@ -246,6 +249,7 @@ async function buildRegion(id, title, quiet = false, mission = 0) {
     dh = createDamageHazards({ scene, scenery, collider, amb, world3d, rig, sunDir: SUN_DIR, params: devParams, env: look ? look.carEnv() : null });
     // Rain streaks and wheel spray.
     rain3d = createRain3D(scene, { reducedMotion: reducedMotion() });
+    sunShafts = createSunShafts(scene, { params });
     // Light planes flying circuits from the airfield (src/world/airfield.js).
     planes = createPlanes3D(scene, WORLD, world3d.terrain);
     crew = createRoadCrew({ scene, world: WORLD, terrain: world3d.terrain, collider, params });
@@ -650,6 +654,7 @@ function frame(now) {
   if (look) look.update(state, wetness.rain, wetness.wet, Math.max(lightning ? lightning.storm : 0, wetness.gloom)); // weather drift, rain, storm (and the opening's dark cloud)
   world3d.puddles.update(wetness.puddle, wetness.rain, now / 1000, scene.fog.color);
   rain3d.update(runtime.paused ? 0 : dt, now / 1000, camera, wetness.rain, scene.fog.color, { rainbow: wetness.rainbow, sunDir: SUN_DIR });
+  if (sunShafts) sunShafts.update(camera, SUN_DIR, { strength: shaftStrength({ w: wetness.sky, rain: wetness.rain, rainbow: wetness.rainbow }), detail: res.detail });
   world3d.update(now / 1000, dt, foot.active ? viewer : car, rig.focus, rig.shadowRadius, camera, amb);
   amb3d.wet = wetness.wet;
   world3d.scatter?.carpet?.setWet?.(wetness.wet); // wet grass, clover and flowers (carpet3d.js)
