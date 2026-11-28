@@ -298,7 +298,7 @@ Source: `docs/reviews/2026-11-14-critic-round-2-whimsy.md`, the owner's 1 to 5 r
 **Setting and story**
 - **Present day: July 1992.** Darlene's 1987 map is five years out of date. Real 1992 news (Olympics, Perot, line dancing) is fair game for the radio.
 - **The player is the relief carrier,** covering Darlene's rural mail route in their own car while her wrist heals. Missions are favours for people on the route.
-- **Intro card,** shown once after Start and before mission 1's card, on a note in Darlene's style, readable again from Help. The owner's text: "Darlene asked if you can cover her shift, but she only had a map for you five years out of date. 'This'll help,' she claimed, 'but the county's shifted since then. If you get lost, just ask a local. They'll know the way.'"
+- **Intro card,** shown once after Start and before mission 1's card, on a note in Darlene's style, readable again from Help. Since 28 Nov 2026 it opens on the start screen, before the key turns, and is in Darlene's own voice (she signs it; owner approved): "Thanks for covering my shift. Sorry, the only map I have is five years out of date. It'll help, but the county's shifted since then. If you get lost, just ask a local. They'll know the way."
 - **Names.** Region 1 is Fenwick County, region 2 is Harlan County, Ashford is a town. The splash map title "ASHFORD COUNTY" becomes **"RURAL ROUTE 3 · ASHFORD"** (supersedes the world name in 9l).
 - **Theme (Game Off, SHIFT).** Main angle: the maps are out of date. Second: you're covering a shift. Splash map: a printer's stamp "CORRECT AS OF 1987" with Darlene's pencilled "ha." beside it. Tagline: see 9p (the cow tagline and subline are dropped).
 

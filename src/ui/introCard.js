@@ -1,6 +1,7 @@
 // Intro card: Darlene's handwritten note, shown once after Start and before
 // mission 1's card (SPEC 9o, "Intro card"). Also readable from the Help
-// panel (renderIntroNote). The text is the owner's own. Line id: intro-darlene-note.
+// panel (renderIntroNote). The text is the owner's own, in Darlene's voice
+// since she signs it. Line ids: intro-darlene-note, T100-intro-darlene-note (approved 28 Nov 2026).
 //
 // "Seen" is kept in localStorage under INTRO_KEY, next to the saved progress.
 // Every storage call is wrapped, so a blocked store just shows the note
@@ -11,9 +12,8 @@ import { injectUiStyle, el, trapKeys } from './style.js';
 export const INTRO_KEY = 'askalocal.introSeen.v1';
 
 export const INTRO_TEXT =
-  'Darlene asked if you can cover her shift, but she only had a map for you five years out of date. ' +
-  '"This\'ll help," she claimed, "but the county\'s shifted since then. ' +
-  'If you get lost, just ask a local. They\'ll know the way."';
+  "Thanks for covering my shift. Sorry, the only map I have is five years out of date. " +
+  "It'll help, but the county's shifted since then. If you get lost, just ask a local. They'll know the way.";
 
 const OPEN_GUARD_MS = 300;
 
