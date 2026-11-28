@@ -242,6 +242,8 @@ export const WAVE_REARM = 45; // m: and must have been this far away first
 export const PULL_UP = 6; // m/s: slower than this counts as pulling up
 
 export const POINT_S = 0.3; // s: the arm takes this long to rise and to drop (#93)
+const ARM_SWAP = 0.15; // how far across the body (x in the person's frame) before the other arm takes over
+const ARM_OUT = 0.12; // the pointing arm always angles at least this far out from the body
 
 // point: 0..1 blend of the pointing arm. pointVec: where it aims, in the
 // person's own frame (src/game/pointing.js pointVector). pointArm: +1 right
@@ -256,10 +258,14 @@ export function actStep(a, inp, dt) {
   a.time += dt;
   if (inp.pointVec && inp.talking && !inp.moving) {
     // A new point picks the arm on the side they point to; the aim follows
-    // the body as it turns.
-    if (a.point <= 0) a.pointArm = inp.pointVec[0] < -0.35 ? -1 : 1;
+    // the body as it turns. If the aim moves well over to the other side (the
+    // body turned, or a new page), that arm drops and the other one comes up,
+    // so an arm never reaches across the chest.
+    const x = inp.pointVec[0];
+    if (a.point <= 0) a.pointArm = x < 0 ? -1 : 1;
     a.pointVec = inp.pointVec;
-    a.point = Math.min(1, a.point + dt / POINT_S);
+    if (x * a.pointArm < -ARM_SWAP) a.point = Math.max(0, a.point - dt / POINT_S);
+    else a.point = Math.min(1, a.point + dt / POINT_S);
   } else a.point = Math.max(0, a.point - dt / POINT_S);
   if (inp.carDist > WAVE_REARM) a.armed = true;
   // A wave owed to the horn (#74, hornHeard.js localHears): after its delay,
@@ -400,7 +406,10 @@ export function personPose(look, a, t, inp) {
     const L = a.pointArm < 0;
     const ua = L ? rot.uaL : rot.uaR;
     const fa = L ? rot.faL : rot.faR;
-    const { a: ax, c: az } = aimArm(a.pointVec, a.pointArm);
+    // Never across the chest: aim at least a little out to the arm's own side.
+    const v = a.pointVec;
+    const aim = v[0] * a.pointArm < ARM_OUT ? [ARM_OUT * a.pointArm, v[1], v[2]] : v;
+    const { a: ax, c: az } = aimArm(aim, a.pointArm);
     ua[0] = ua[0] * (1 - e) + e * ax;
     ua[1] = ua[1] * (1 - e);
     ua[2] = ua[2] * (1 - e) + e * az;

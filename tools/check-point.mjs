@@ -116,6 +116,24 @@ inp.pointVec = pointVector(300, 0);
 actStep(a, inp, 0.1);
 if (a.pointArm !== -1) fail('arm flipped mid-point');
 if (!(pose().rot.uaL[2] < -0.5)) fail(`left arm not up: ${pose().rot.uaL[2]}`);
+// The aim swings over to the other side (the body turned, or a new page):
+// the left arm drops, then the right comes up. Never an arm across the chest.
+inp.pointVec = pointVector(60, 0);
+actStep(a, inp, 0.1);
+if (!(a.point < 1 && a.pointArm === -1)) fail(`left arm should start down: ${a.point} ${a.pointArm}`);
+for (let i = 0; i < 4; i++) actStep(a, inp, 0.1);
+if (a.pointArm !== 1) fail('the right arm should take over a right-hand aim');
+for (let i = 0; i < 4; i++) actStep(a, inp, 0.1);
+if (a.point !== 1) fail(`right arm not up after the swap: ${a.point}`);
+// A slight left aim on a fresh point uses the left arm (Earl's arm went through his chest).
+const b = newAct();
+actStep(b, { ...inp, pointVec: pointVector(345, 0) }, 0.1);
+if (b.pointArm !== -1) fail('a slight left aim should use the left arm');
+// Even straight ahead, the pointing hand is out to its own side, not in front of the chest.
+const c = newAct();
+c.point = 1; c.pointArm = 1; c.pointVec = [-0.3, 0.18, -0.95];
+const crossZ = personPose(look, c, 1, { moving: false, walk: 0, headYaw: 0 }).rot.uaR[2];
+if (!(crossZ > 0)) fail(`right arm reaches across the body: z ${crossZ}`);
 // Not talking (or walking off): the arm comes down; the fisher keeps her rod.
 inp.talking = false;
 for (let i = 0; i < 5; i++) actStep(a, inp, 0.1);
