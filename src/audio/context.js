@@ -28,7 +28,7 @@ export function unlockAudio() {
     }
     if (ctx.state === 'suspended') ctx.resume();
     // Safari: play one silent sample inside the gesture so output really opens.
-    const b = ctx.createBuffer(1, 1, 22050);
+    const b = ctx.createBuffer(1, 1, 22050); // not a sound: one silent sample opens Safari's output
     const s = ctx.createBufferSource();
     s.buffer = b;
     s.connect(ctx.destination);

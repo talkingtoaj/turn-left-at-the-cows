@@ -130,6 +130,16 @@ RECIPES = [
     ('car/key_click1', f'{FS}/818298.ogg', 0.395, 0.185, 'oneshot', 'highpass=f=150', -12),
     ('car/key_click2', f'{FS}/818298.ogg', 1.545, 0.10, 'oneshot', 'highpass=f=150', -12),
     ('car/window_wind', f'{FS}/506910.ogg', 2, 14, 'loop', 'highpass=f=120,lowpass=f=4500', -22),
+    # The road crew's excavator (#95): a real backhoe digging, its steady diesel
+    # looped, and three of its bucket hits.
+    ('crew/engine', f'{FS}/160679.ogg', 3.8, 4.4, 'loop', 'highpass=f=40,lowpass=f=4000', -18),
+    ('crew/clank1', f'{FS}/160679.ogg', 16.77, 0.45, 'oneshot', 'highpass=f=120', -3),
+    ('crew/clank2', f'{FS}/160679.ogg', 18.05, 0.45, 'oneshot', 'highpass=f=120', -3),
+    ('crew/clank3', f'{FS}/160679.ogg', 18.67, 0.45, 'oneshot', 'highpass=f=120', -3),
+    # The car radio: static between stations, and the crackle a lightning strike
+    # puts on it. Both from a real AM radio being tuned.
+    ('radiofx/static', f'{FS}/552160.ogg', 12.0, 4.0, 'loop', 'highpass=f=200,lowpass=f=5000', -12),
+    ('radiofx/crackle', f'{FS}/552160.ogg', 1.5, 10.0, 'oneshot', 'highpass=f=250', -1),
     # SPEC 9q (#39): traffic engines, heard from outside. A dually diesel idle
     # for trucks and pickups, a small petrol idle for the cars; the game
     # pitches both up with speed and adds the pass-by pitch drop.
