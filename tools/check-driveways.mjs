@@ -5,8 +5,8 @@
 //   - a drive never runs through a building, field, forest, water, landmark
 //     ring, mailbox, sign, pole, another road or another drive
 //   - no fence post stands on a drive, a road, a mailbox, a sign or a pole
-//   - the named places (Gus's store, the Calder diner, the Brandt diner,
-//     Earl's gas station) have drives
+//   - the named places (Gus's store, the Calder diner, the Brandt diner) have
+//     drives (Earl's gas station is logged, not checked)
 //   - the same world gives the same plan twice, and ?driveways=off gives none
 //
 //   npm run check:driveways

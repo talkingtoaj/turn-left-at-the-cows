@@ -3,8 +3,9 @@
 // wicker basket, all merged into one mesh, plus a flame under the envelope
 // that is drawn only while the burner flares. 1 draw call, 2 during a flare.
 //
-//   createBalloon3D(scene, world, terrain, params) -> null | { update(missionIndex, clockSec, camera, fogColor), object }
+//   createBalloon3D(scene, world, terrain, params, windBase) -> null | { update(missionIndex, clockSec, camera, fogColor), object }
 //     null in any region but Fenwick, or with ?balloon=off.
+//     windBase: the heading the ambient wind blows toward this mission (amb.windBase), so it drifts with the smoke.
 //     ?balloon=now puts it in view at once (the flight starts on the first look).
 //
 // At 1 to 3 km the scene fog would hide it completely, so it does not use the

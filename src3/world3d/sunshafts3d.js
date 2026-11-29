@@ -9,10 +9,10 @@
 // any drive, and fade out well before the wrap.
 //
 //   const S = createSunShafts(scene, { params })   params: URLSearchParams
-//   S.update(camera, sunDir, { strength, detail, rainbow })
+//   S.update(camera, sunDir, { strength, detail })
 //
 // ?sunshafts=off never builds it; ?sunshafts=now runs it at full strength from
-// page load (strength is then passed in by the caller as 1). Skipped when
+// page load, whatever strength is passed. Skipped when
 // detail (the resolution scaler, src3/resscale.js) is at its lowest, 0.
 
 import * as THREE from 'three';
@@ -150,7 +150,6 @@ export function createSunShafts(scene, { params } = {}) {
   const fwd = new THREE.Vector3();
   return {
     mesh,
-    forced: now,
     // opts.strength 0..1 (shaftStrength of the opening, sunShaftMath.js);
     // opts.detail the resolution scaler's 0..1 (0 = lowest: skip).
     update(camera, sunDir, { strength = 0, detail = 1 } = {}) {
