@@ -37,6 +37,8 @@ import { STATIONS } from '../src/radio/segments.js';
 import { createAmbient3D } from './world3d/ambient3d.js';
 import { createStopSigns3D } from './world3d/stopsigns3d.js';
 import { createParked3D } from './world3d/parked3d.js';
+import { createStreetDress3D } from './world3d/streetDress3d.js'; // town street dressing (#106)
+import { setStreetDressEnabled } from '../src/world/streetDress.js';
 import { parkedIn } from '../src/world/parked.js';
 import { addCloudShadowsTo, cloudUniforms, setCloudShadowsEnabled } from './world3d/clouds.js';
 import { campfireOf } from './world3d/landmarks3d.js';
@@ -123,6 +125,7 @@ if (params.get('roll') === 'off') setRollEnabled(false); // dev: compare without
 // Dev: ?scatter=off builds the world without the district scatter (rocks,
 // shrubs, tussocks, outcrops) and without the district grass tints.
 if (params.get('scatter') === 'off') setScatterEnabled(false);
+if (params.get('streetdress') === 'off') setStreetDressEnabled(false); // #106: no sidewalks, streetlights, flasher, street things or parked cars in towns
 if (params.get('driveways') === 'off') setDrivewaysEnabled(false); // #103: no driveways, no house fences, no back or second-side yard fences, no pickets
 
 // The player's car and camera outlive regions.
@@ -142,6 +145,7 @@ let amb3d = null;
 let dh = null;
 let rain3d = null;
 let planes = null; // light planes, in a region with an airfield
+let streetDress = null; // town street dressing (#106, ?streetdress=off)
 let sunShafts = null; // beams through the breaking cloud (#102, ?sunshafts=off|now)
 let crew = null; // the road crew showpiece (#95, ?showpieces=on|off)
 let duster = null; // the crop duster over Highway 9 (#90)
@@ -246,6 +250,7 @@ async function buildRegion(id, title, quiet = false, mission = 0) {
     });
     createStopSigns3D(scene, amb.stopSigns, world3d.terrain);
     createParked3D(scene, { list: parkedIn(id), terrain: world3d.terrain, env: look ? look.carEnv() : null }); // parked semis (#47)
+    streetDress = createStreetDress3D(scene, { world: WORLD, scenery, terrain: world3d.terrain }); // #106
     setCloudShadowsEnabled(params.get('cloudshadows') !== 'off'); // #96
     addCloudShadowsTo(scene);
     if (look) look.afterAmbient(scene);
@@ -660,6 +665,7 @@ function frame(now) {
   if (look) look.update(state, wetness.rain, wetness.wet, Math.max(lightning ? lightning.storm : 0, wetness.gloom)); // weather drift, rain, storm (and the opening's dark cloud)
   world3d.puddles.update(wetness.puddle, wetness.rain, now / 1000, scene.fog.color);
   rain3d.update(runtime.paused ? 0 : dt, now / 1000, camera, wetness.rain, scene.fog.color, { rainbow: wetness.rainbow, sunDir: SUN_DIR });
+  if (streetDress) streetDress.update(now / 1000); // the flashing yellow light (#106)
   if (sunShafts) sunShafts.update(camera, SUN_DIR, { strength: shaftStrength({ w: wetness.sky, rain: wetness.rain, rainbow: wetness.rainbow }), detail: res.detail });
   world3d.update(now / 1000, dt, foot.active ? viewer : car, rig.focus, rig.shadowRadius, camera, amb);
   amb3d.wet = wetness.wet;

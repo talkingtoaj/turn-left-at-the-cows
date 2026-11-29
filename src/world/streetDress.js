@@ -1,0 +1,385 @@
+// Town street dressing (#106, SPEC 9t): what makes a town read as a town from
+// the car. Sidewalks with a curb, cobra-head streetlights, a flashing yellow
+// light over the main junction, a bench, newspaper box, blue mailbox and
+// trash can at the shops, and pickups and cars parked nose-in in front of
+// them. Pure data, no three.js: src3/world3d/streetDress3d.js draws it, the
+// collider adds its solids, and tools/check-street-dress.mjs checks the plan.
+//
+// It reads the roads and the buildings generically (every shop, store, diner
+// and gas station in world.buildings), so the Main Street row (#105) picks it
+// up after merge with no change here. Dense at a town's center, thinning to
+// nothing at its edge (the zone is a fraction of the town's ambienceR). The
+// hamlets get no sidewalks or lights, only a few things and a pickup.
+//
+// Never in a lane, a driveway (#103), a junction, on a bridge or in water, and
+// never touching another solid thing. Same world, same plan, every run.
+// `?streetdress=off` gives an empty plan (setStreetDressEnabled).
+//
+//   planStreetDress(world, scenery) -> {
+//     walks:    [{ id, town, roadId, side, pts: [{ x, y, nx, ny, w }] }]  inner edge point, unit normal out, width
+//     lights:   [{ id, town, x, y, heading, arm }]       heading: the way the arm reaches (over the road)
+//     flashers: [{ id, town, x, y, jx, jy, heading }]    pole at (x, y), head over the junction (jx, jy)
+//     things:   [{ id, town, kind, x, y, heading }]      kind: bench | newsbox | mailbox | trash
+//     cars:     [{ id, town, kind, x, y, heading, color }]  kind: pickup | sedan | wagon
+//   }
+//   streetDressSolids(plan) -> { rects, circles }  for the collider
+//   flasherOn(t) -> bool   the flashing light at time t seconds
+
+import {
+  buildingSolids, landmarkSolids, fenceSolids, makePads, partRect, POLE_R, TREE_HIT_R, LOCAL_HIT_R,
+} from '../drive/layout.js';
+import {
+  distToPolyline, nearestOnPolyline, hashString, makeRng, polylineCrossings, pointInPolygon, distToPolygonEdge,
+  measurePolyline, pointAlong, headingOf,
+} from '../drive/geom.js';
+import { yardFenceSolids, rectDist } from './yards.js';
+import { parkedIn, parkedSolids } from './parked.js';
+import { dogFenceSolids } from './farmDog.js';
+
+// The numbers a human may want to move (metres unless said).
+export const STREET = {
+  walkW: 1.8, // sidewalk width
+  curbH: 0.15, // curb height above the road
+  curbGap: 0.1, // between the road edge and the curb
+  step: 1.5, // sampling step along a street
+  minRun: 6, // a sidewalk piece shorter than this is dropped
+  walkR: 0.7, // sidewalks, lights and the flasher stay within this fraction of ambienceR
+  coreR: 0.4, // inside this fraction of ambienceR a street has a sidewalk even with no building beside it
+  frontR: 60, // a building this close to the road edge gets a sidewalk in front
+  lightSpacing: 34, // streetlights, alternating sides
+  lightSetback: 0.55, // from the sidewalk's outer edge to the pole
+  lightArm: 2.4, // the arm over the road
+  lightH: 7.6, // pole height
+  junctionClear: 11, // nothing but sidewalk this close to a junction center
+  carW: 1.9,
+  carLen: 4.7,
+  carSlot: 3.1, // along the street between nose-in spots
+  carMargin: 0.7, // clear space round a parked car
+  carP: 0.85, // chance of a car in a spot at the center, falling to 0 at carEdge of the town radius
+  carEdge: 0.8,
+  thingEdge: 0.85, // street things stay within this fraction of ambienceR
+  flasherH: 7.2, // flasher pole height
+  flasherHead: 5.3, // height the head hangs at
+  flashPeriod: 1.0, // seconds for one on and off
+};
+
+const SHOP_KINDS = new Set(['shop', 'store', 'diner', 'gas']);
+const CAR_KINDS = ['pickup', 'sedan', 'wagon', 'pickup'];
+const CAR_COLORS = [0x8c2f2a, 0x2f4f7a, 0xc9c4b4, 0x3d5a40, 0x2a2a2e, 0xa8782c, 0x6b7378, 0x7a2c4a];
+
+let enabled = true;
+export function setStreetDressEnabled(on) {
+  enabled = !!on;
+}
+export function streetDressEnabled() {
+  return enabled;
+}
+
+// The flashing light: on for half the period, off for half.
+export function flasherOn(t) {
+  const p = STREET.flashPeriod;
+  return ((t % p) + p) % p < p / 2;
+}
+
+const EMPTY = () => ({ walks: [], lights: [], flashers: [], things: [], cars: [] });
+const hash01 = (s) => makeRng(hashString(s))();
+const cache = new WeakMap();
+
+export function planStreetDress(world, scenery = null) {
+  if (!enabled) return EMPTY();
+  const hit = cache.get(world);
+  if (hit && hit.scenery === scenery) return hit.plan;
+  const plan = buildStreetDress(world, scenery);
+  cache.set(world, { scenery, plan });
+  return plan;
+}
+
+export function streetDressSolids(plan) {
+  const rects = [];
+  const circles = [];
+  for (const l of plan.lights) circles.push({ x: l.x, y: l.y, r: 0.3, kind: 'pole' });
+  for (const f of plan.flashers) circles.push({ x: f.x, y: f.y, r: 0.3, kind: 'pole' });
+  for (const t of plan.things) {
+    if (t.kind === 'bench') {
+      rects.push({ ...partRect(t.x, t.y, t.heading, { lx: 0, ly: 0, w: 1.7, h: 0.6 }), kind: 'prop' });
+    } else {
+      circles.push({ x: t.x, y: t.y, r: t.kind === 'mailbox' ? 0.35 : 0.4, kind: 'prop' });
+    }
+  }
+  for (const c of plan.cars) rects.push({ ...partRect(c.x, c.y, c.heading, { lx: 0, ly: 0, w: STREET.carW, h: STREET.carLen }), kind: 'parked' });
+  return { rects, circles };
+}
+
+// ---- the world as obstacles, near the towns only ----
+
+// The plan without the cache or the switch (the check builds it twice).
+export function buildStreetDress(world, scenery = null) {
+  const towns = (world.towns || []).filter((t) => t.kind === 'town' || t.kind === 'hamlet');
+  const plan = EMPTY();
+  if (!towns.length) return plan;
+  const reach = (p, pad = 0) => towns.some((t) => Math.hypot(p.x - t.x, p.y - t.y) < (t.ambienceR || 150) + 80 + pad);
+  const rects = [];
+  const circles = [];
+  const addSolids = (s) => {
+    for (const r of s.rects) if (reach(r, 20)) rects.push(r);
+    for (const c of s.circles) if (reach(c, 20)) circles.push(c);
+  };
+  for (const b of world.buildings) addSolids(buildingSolids(b));
+  for (const l of world.landmarks || []) addSolids(landmarkSolids(l, world));
+  addSolids(fenceSolids(world));
+  addSolids(yardFenceSolids(world, (scenery && scenery.trees) || []));
+  addSolids(dogFenceSolids(world));
+  for (const p of parkedIn(world.regionId)) addSolids(parkedSolids(p));
+  for (const t of (scenery && scenery.trees) || []) if (reach(t)) circles.push({ x: t.x, y: t.y, r: TREE_HIT_R });
+  for (const p of world.props || []) if (reach(p)) circles.push({ x: p.x, y: p.y, r: p.r || 0.5 });
+  for (const p of world.dressing || []) if (p.r && reach(p)) circles.push({ x: p.x, y: p.y, r: p.r });
+  for (const l of world.powerLines || []) for (const p of l.poles) if (reach(p)) circles.push({ x: p.x, y: p.y, r: POLE_R });
+  for (const l of world.locals || []) if (reach(l)) circles.push({ x: l.x, y: l.y, r: LOCAL_HIT_R + 0.7 });
+  for (const m of world.mailboxes || []) if (Number.isFinite(m.x) && reach(m)) circles.push({ x: m.x, y: m.y, r: 0.9 });
+  for (const s of world.signs || []) if (Number.isFinite(s.x) && reach(s)) circles.push({ x: s.x, y: s.y, r: 1.0 });
+  const drives = []; // driveways: a curb cut, never a car
+  const noPark = []; // ground that is a yard, a field or a track: no cars or things
+  for (const p of makePads(world)) {
+    if (!reach(p, 20)) continue;
+    if (p.drive) drives.push(p);
+    else if (p.kind === 'yard' || p.kind === 'field' || p.kind === 'track') noPark.push(p);
+  }
+  const bridges = (world.bridges || []).map((b) => ({ x: b.x, y: b.y, w: b.width + 2, h: b.length + 6, angle: b.angle || 0 }));
+  const roads = world.roads;
+  const junctions = findJunctions(roads).filter((j) => reach(j));
+
+  const ob = { rects, circles, drives, noPark, bridges, roads, world, junctions };
+  for (const town of towns) planTown(plan, town, ob);
+  return plan;
+}
+
+// Where roads cross or one road ends on another: [{ x, y, a, b }].
+export function findJunctions(roads) {
+  const out = [];
+  for (let i = 0; i < roads.length; i++) {
+    for (let j = i + 1; j < roads.length; j++) {
+      for (const c of polylineCrossings(roads[i].points, roads[j].points)) out.push({ x: c.x, y: c.y, a: roads[i], b: roads[j] });
+    }
+  }
+  for (const a of roads) {
+    for (const end of [a.points[0], a.points[a.points.length - 1]]) {
+      for (const b of roads) {
+        if (b === a) continue;
+        const q = nearestOnPolyline(end[0], end[1], b.points);
+        if (q && q.d < b.width / 2 + 1.5 && !out.some((j) => Math.hypot(j.x - q.x, j.y - q.y) < 6)) out.push({ x: q.x, y: q.y, a, b });
+      }
+    }
+  }
+  return out;
+}
+
+// Is a disc of radius r at (x, y) clear of every solid thing, road, water and
+// bridge? opts.skipRoad: a road the spot is meant to sit beside (sidewalks);
+// opts.ground: also keep off driveways and yards (cars and things).
+function clear(ob, x, y, r, opts = {}) {
+  for (const q of ob.rects) if (rectDist(q, x, y) < r) return false;
+  for (const c of ob.circles) if (Math.hypot(c.x - x, c.y - y) < r + c.r) return false;
+  for (const d of ob.drives) if (rectDist(d, x, y) < r + 0.3) return false;
+  for (const b of ob.bridges) if (rectDist(b, x, y) < r) return false;
+  for (const rd of ob.roads) {
+    if (rd === opts.skipRoad) continue;
+    if (distToPolyline(x, y, rd.points) < rd.width / 2 + r) return false;
+  }
+  const w = ob.world;
+  for (const c of w.creeks || []) if (distToPolyline(x, y, c.points) < c.width / 2 + r + 1.5) return false;
+  for (const l of w.lakes || []) if (pointInPolygon(x, y, l.polygon) || distToPolygonEdge(x, y, l.polygon) < r + 1.5) return false;
+  if (opts.ground) for (const p of ob.noPark) if (rectDist(p, x, y) < r) return false;
+  return true;
+}
+
+const nearJunction = (ob, x, y, d) => ob.junctions.some((j) => Math.hypot(j.x - x, j.y - y) < d);
+
+// ---- one town ----
+
+function planTown(plan, town, ob) {
+  const R = town.ambienceR || 150;
+  const isTown = town.kind === 'town';
+  const dist = (x, y) => Math.hypot(x - town.x, y - town.y);
+  const S = STREET;
+  const slots = []; // street frontage of each shop: for things and cars
+
+  // Frontage of each shop-like building: the nearest road, and where the front is.
+  for (const b of ob.world.buildings) {
+    if (!SHOP_KINDS.has(b.kind) || dist(b.x, b.y) > R * S.thingEdge) continue;
+    let best = null;
+    for (const rd of ob.roads) {
+      const q = nearestOnPolyline(b.x, b.y, rd.points);
+      const gap = q.d - rd.width / 2;
+      if (!best || gap < best.gap) best = { rd, q, gap };
+    }
+    if (!best || best.gap > 70) continue;
+    const { rd, q } = best;
+    const side = Math.sign((b.x - q.x) * -q.dy + (b.y - q.y) * q.dx) || 1; // +1: the right of the road's direction
+    const nx = -q.dy * side; // unit normal pointing at the building
+    const ny = q.dx * side;
+    const a = ((b.angle || 0) * Math.PI) / 180;
+    const ext = (b.w / 2) * Math.abs(q.dx * Math.cos(a) + q.dy * Math.sin(a)) + (b.h / 2) * Math.abs(-q.dx * Math.sin(a) + q.dy * Math.cos(a));
+    slots.push({ b, rd, q, nx, ny, tx: q.dx, ty: q.dy, ext, half: rd.width / 2 });
+  }
+
+  // 1. Sidewalks along the town's paved streets, and the streetlights on them.
+  if (isTown) {
+    for (const rd of ob.roads) {
+      if (rd.type !== 'paved') continue;
+      const cum = measurePolyline(rd.points);
+      const total = cum[cum.length - 1];
+      for (const side of [1, -1]) {
+        const steps = [];
+        for (let s = 0; s <= total; s += S.step) {
+          const p = pointAlong(rd.points, cum, s);
+          const nx = -p.dy * side;
+          const ny = p.dx * side;
+          const d0 = rd.width / 2 + S.curbGap;
+          const sx = p.x + nx * d0;
+          const sy = p.y + ny * d0;
+          let w = 0;
+          if (dist(p.x, p.y) <= R * S.walkR && (dist(p.x, p.y) <= R * S.coreR || hasFront(ob, sx, sy, nx, ny))) {
+            for (const tryW of [S.walkW, 1.3]) {
+              const pts = [d0 + 0.1, d0 + tryW / 2, d0 + tryW + 0.1];
+              // Clear of everything, and not over this street's own bend or fork either.
+              if (pts.every((o) => clear(ob, p.x + nx * o, p.y + ny * o, 0.35, { skipRoad: rd }) && distToPolyline(p.x + nx * o, p.y + ny * o, rd.points) > rd.width / 2 + 0.05)) { w = tryW; break; }
+            }
+          }
+          steps.push({ s, x: sx, y: sy, nx, ny, w, rx: p.x, ry: p.y });
+        }
+        let run = [];
+        let idx = 0;
+        const flush = () => {
+          if (run.length * S.step >= S.minRun) {
+            plan.walks.push({ id: `walk_${town.id}_${rd.id}_${side > 0 ? 'r' : 'l'}${idx++}`, town: town.id, roadId: rd.id, side, pts: run.map((r) => ({ x: r.x, y: r.y, nx: r.nx, ny: r.ny, w: r.w })) });
+            lightsAlong(plan, town, rd, side, run, ob, plan.walks[plan.walks.length - 1].id);
+          }
+          run = [];
+        };
+        for (const st of steps) {
+          if (st.w > 0) run.push(st);
+          else flush();
+        }
+        flush();
+      }
+    }
+    flasherAt(plan, town, ob);
+  }
+
+  // 2. Street things beside each shop, and cars nose-in in front of it.
+  for (const sl of slots) {
+    const { b, rd, q, nx, ny, tx, ty, ext, half } = sl;
+    const heading = (hd) => headingOf(hd[0], hd[1]);
+    const toRoad = heading([-nx, -ny]);
+    const off = half + S.curbGap + S.walkW * 0.55; // thing line: on the sidewalk, or the shoulder
+    const at = (s, o) => ({ x: q.x + tx * s + nx * o, y: q.y + ty * s + ny * o });
+    const things = isTown
+      ? [['bench', -ext * 0.55], ['trash', ext * 0.8], ['newsbox', -ext * 0.9], ['mailbox', ext * 0.45]]
+      : [['newsbox', -ext * 0.7], ['trash', ext * 0.6]];
+    things.forEach(([kind, s], i) => {
+      if (kind === 'mailbox' && hash01(`${b.id}:mb`) < 0.4) return;
+      const p = at(s, off);
+      const r = kind === 'bench' ? 1.0 : 0.55;
+      if (dist(p.x, p.y) > R * S.thingEdge || nearJunction(ob, p.x, p.y, S.junctionClear)) return;
+      if (!clear(ob, p.x, p.y, r, { ground: true })) return;
+      if (plan.things.some((t) => Math.hypot(t.x - p.x, t.y - p.y) < 1.8)) return;
+      plan.things.push({ id: `thing_${b.id}_${kind}${i}`, town: town.id, kind, x: p.x, y: p.y, heading: toRoad });
+    });
+    // Cars: nose toward the building, behind the sidewalk.
+    const carO = half + S.curbGap + S.walkW + 0.5 + S.carLen / 2;
+    const carHeading = heading([nx, ny]);
+    let k = 0;
+    for (let s = -ext + 1.2; s <= ext - 1.2 + 1e-6; s += S.carSlot) {
+      const p = at(s, carO);
+      const d = dist(p.x, p.y);
+      const prob = S.carP * Math.max(0, 1 - d / (R * S.carEdge)) * (isTown ? 1 : 0.4);
+      const id = `car_${b.id}_${k++}`;
+      if (hash01(id) >= prob) continue;
+      if (nearJunction(ob, p.x, p.y, S.junctionClear)) continue;
+      if (!carClear(ob, p.x, p.y, carHeading)) continue;
+      if (plan.cars.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < S.carW + 0.6)) continue;
+      const h = hashString(id);
+      plan.cars.push({ id, town: town.id, kind: CAR_KINDS[h % CAR_KINDS.length], x: p.x, y: p.y, heading: carHeading, color: CAR_COLORS[(h >>> 8) % CAR_COLORS.length] });
+    }
+  }
+}
+
+// Is there a house, shop or the like within frontR of the point, on the side the sidewalk is on?
+function hasFront(ob, x, y, nx, ny) {
+  for (const b of ob.world.buildings) {
+    if (b.kind === 'barn' || b.kind === 'shed') continue;
+    const d = rectDist({ x: b.x, y: b.y, w: b.w, h: b.h, angle: b.angle || 0 }, x, y);
+    if (d > STREET.frontR) continue;
+    if ((b.x - x) * nx + (b.y - y) * ny > -2) return true; // on that side of the road
+  }
+  return false;
+}
+
+// A parked car's footprint (and a margin round it) clear of everything.
+function carClear(ob, x, y, heading) {
+  const a = (heading * Math.PI) / 180;
+  const fx = Math.sin(a);
+  const fy = -Math.cos(a);
+  const rx = Math.cos(a);
+  const ry = Math.sin(a);
+  for (let i = -1; i <= 1; i++) {
+    for (let j = -3; j <= 3; j++) {
+      const lx = i * (STREET.carW / 2);
+      const ly = j * (STREET.carLen / 6);
+      if (!clear(ob, x + rx * lx + fx * ly, y + ry * lx + fy * ly, STREET.carMargin, { ground: true })) return false;
+    }
+  }
+  return true;
+}
+
+// Streetlights every lightSpacing along a sidewalk run, on the grass behind it.
+function lightsAlong(plan, town, rd, side, run, ob, walkId) {
+  const S = STREET;
+  const phase = (rd.id.length + (side > 0 ? 0 : 1)) % 2; // alternate sides along the street
+  let last = -1e9;
+  for (const st of run) {
+    const k = Math.round(st.s / (S.lightSpacing / 2));
+    if (Math.abs(st.s - k * (S.lightSpacing / 2)) > S.step / 2 || (k + phase) % 2) continue;
+    if (st.s - last < S.lightSpacing * 0.8) continue;
+    const o = S.walkW + S.lightSetback + 0.1;
+    const x = st.x + st.nx * o;
+    const y = st.y + st.ny * o;
+    if (nearJunction(ob, x, y, S.junctionClear) || !clear(ob, x, y, 0.8, { skipRoad: rd })) continue;
+    if (plan.lights.some((l) => Math.hypot(l.x - x, l.y - y) < 12)) continue;
+    last = st.s;
+    plan.lights.push({ id: `light_${town.id}_${rd.id}_${plan.lights.length}`, town: town.id, x, y, heading: headingOf(-st.nx, -st.ny), arm: S.lightArm, walk: walkId });
+  }
+}
+
+// The flashing yellow light: a pole on a corner of the town's main junction,
+// its arm reaching over the middle. The main junction is the one nearest the
+// center that joins a paved road to another road.
+function flasherAt(plan, town, ob) {
+  const S = STREET;
+  const R = town.ambienceR || 150;
+  let best = null;
+  for (const j of ob.junctions) {
+    if (j.a.type !== 'paved' && j.b.type !== 'paved') continue;
+    const d = Math.hypot(j.x - town.x, j.y - town.y);
+    if (d > R * 0.6) continue;
+    if (!best || d < best.d) best = { j, d };
+  }
+  if (!best) return;
+  const { j } = best;
+  const A = j.a.width >= j.b.width ? j.a : j.b;
+  const B = A === j.a ? j.b : j.a;
+  const qa = nearestOnPolyline(j.x, j.y, A.points);
+  const qb = nearestOnPolyline(j.x, j.y, B.points);
+  const ta = [qa.dx, qa.dy];
+  const na = [-qa.dy, qa.dx];
+  const aOut = B.width / 2 + 4; // along A, past B's edge
+  const bOut = A.width / 2 + 4; // across A, past A's edge
+  void qb;
+  for (const [sa, sb] of [[1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+    const x = j.x + ta[0] * sa * aOut + na[0] * sb * bOut;
+    const y = j.y + ta[1] * sa * aOut + na[1] * sb * bOut;
+    if (!clear(ob, x, y, 0.9, { ground: true })) continue;
+    plan.flashers.push({ id: `flasher_${town.id}`, town: town.id, x, y, jx: j.x, jy: j.y, heading: headingOf(j.x - x, j.y - y) });
+    return;
+  }
+}
