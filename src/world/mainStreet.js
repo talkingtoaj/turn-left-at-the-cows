@@ -5,7 +5,7 @@
 //
 // A line's setback leaves room for a parking strip, a curb and a sidewalk (streetDress.js).
 // `follow: true` lets each store keep that distance from a sloping street (staggered fronts).
-//   mainStreets: [{ town: 'millbrook', road: 'millbrook_st', anchor: 'm_h3', side: 'e', count: 5, firstSlot: 1 }]
+//   mainStreets: [{ town: 'millbrook', road: 'millbrook_st', anchor: 'm_h3', side: 'e', count: 5 }]
 //
 // The row grows both ways from the anchor, an existing shop that stays where it
 // is. Every store shares the anchor's front line, so the fronts line up on the
@@ -14,7 +14,7 @@
 // row every run. A store that would sit on a road, creek, sign, mailbox, pole,
 // prop, local, landmark or another building stops the row on that side.
 //
-// Streets must run north-south or east-south (axis aligned), which every
+// Streets must run north-south or east-west (axis aligned), which every
 // main street here does. The block was there in 1987, so nothing here is
 // drawn as new on the old map: stores are plain world buildings.
 //
@@ -35,7 +35,6 @@ export const MAIN_STREET = {
   smallClear: 3.5, // and this far from a sign, mailbox, pole, prop or local
   landmarkClear: 8, // and this far from a landmark
   maxSpan: 130, // the row is never longer than this (metres)
-  lineId: (n) => 'T105-store-' + n, // name slot ids (line review, CLAUDE.md)
 };
 
 let enabled = true;
@@ -141,7 +140,7 @@ function roadAt(pts, vertical, along) {
 
 const pick = (list, id, salt) => list[hashString(id + salt) % list.length];
 
-// One row. line: { town, road, anchor, side, count, firstSlot }. Returns the new
+// One row. line: { town, road, anchor, side, count }. Returns the new
 // building entries, ordered along the street (low coordinate first).
 export function planMainStreet(world, line) {
   if (!enabled) return [];
@@ -198,24 +197,15 @@ export function planMainStreet(world, line) {
     placed.push(entry);
     made[end].push(entry);
   }
-  // Order low to high along the street, number the name slots, mark joins.
+  // Order low to high along the street, mark joins.
   const row = [...made.lo, ...made.hi].sort((p, q) => p.along - q.along);
   const all = [...row, ...(line.anchor ? [{ id: anchor.id, along: along0, aw }] : [])].sort((p, q) => p.along - q.along);
   // The anchor joins the row too: its model skips the side that touches a neighbour.
   if (line.anchor) Object.assign(anchor, { row: line.town, axis: vertical ? 'y' : 'x', joinLo: all[0].id !== anchor.id, joinHi: all[all.length - 1].id !== anchor.id });
-  // Name slots run along the whole row, the anchor included, so every
-  // storefront on the street can carry a name.
-  let slot = line.firstSlot || 1;
-  for (const q of all) {
-    const e = row.find((r) => r.id === q.id);
-    if (!e) {
-      anchor.slot = MAIN_STREET.lineId(slot++);
-      continue;
-    }
-    const i = all.indexOf(q);
+  for (const e of row) {
+    const i = all.findIndex((q) => q.id === e.id);
     e.joinLo = i > 0;
     e.joinHi = i < all.length - 1;
-    e.slot = MAIN_STREET.lineId(slot++);
     delete e.along;
   }
   return row;

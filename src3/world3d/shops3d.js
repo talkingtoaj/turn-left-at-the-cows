@@ -71,7 +71,7 @@ export function rowLook(id) {
 
 // The name painted on a row store's sign band, or null (blank band).
 export function storeName(b) {
-  return (b.slot && STORE_NAMES[b.slot]) || null;
+  return STORE_NAMES[b.id] || null;
 }
 
 // Which sides of a store touch a neighbour: [left, right] in the model's own

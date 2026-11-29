@@ -209,7 +209,7 @@ export const BRANDT_SOURCE = {
   locals: NPCS_BRANDT,
 
   // Main Street row (#105, src/world/mainStreet.js): starts at Station Road's west side and grows west: the stretch by br_store is cut up by South Road, Station Road, a sign and br_h6, so br_store stays put and the row stands on the next free stretch.
-  mainStreets: [{ town: 'brandt', road: 'rt40', start: 1680, grow: 'lo', side: 'n', count: 5, firstSlot: 13, setback: 6.5 }],
+  mainStreets: [{ town: 'brandt', road: 'rt40', start: 1680, grow: 'lo', side: 'n', count: 5, setback: 6.5 }],
 
   ambient: {
     bellTower: 'b_church',

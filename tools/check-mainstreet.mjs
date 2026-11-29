@@ -6,7 +6,7 @@
 //   - fronts face the street (the road is nearest on the front side) and
 //     share one front line
 //   - stores are joined: neighbours stand within half a metre
-//   - name slots are T105-store-<n>, unique, each null (blank band) or a name
+//   - each town's store names stand in the approved order along the street
 //   - same world, same plan twice; ?mainstreet=off gives none
 //   - the old stuff stays: no existing building, sign, mailbox or local moved
 //
@@ -16,6 +16,14 @@ import { regionWorld, REGION_IDS } from '../src/world/world.js';
 import { REGIONS } from '../src/world/regions.js';
 import { planMainStreet, mainStreetBuildings, setMainStreetEnabled, MAIN_STREET, rectsNear } from '../src/world/mainStreet.js';
 import { STORE_NAMES } from '../src/world/mainStreetNames.js';
+import { REPAIR_SHOPS } from '../src/game/repair.js';
+
+// The approved names in order along each street (low to high x or y).
+const NAME_ORDER = {
+  millbrook: ["ED'S BARBER SHOP", 'MILLBROOK STATE BANK', 'MILLBROOK CAFE', "NELL'S GARAGE", 'LINDQVIST HARDWARE', "BAKER'S VARIETY"],
+  calder: ['CALDER 5 & 10', 'COIN LAUNDRY', 'ELLISON DRUG', 'CALDER FEED & FARM', 'CALDER LOCKER', 'V.F.W. POST 4317'],
+  brandt: ['OLSEN IMPLEMENT', 'AMES TV & APPLIANCE', 'LINDGREN BAKERY', "PIKE'S TAVERN", 'COUNTY ABSTRACT & TITLE'],
+};
 import { distToPolyline } from '../src/drive/geom.js';
 
 const problems = [];
@@ -56,7 +64,7 @@ for (const id of REGION_IDS) {
     rows++;
     const mine = stores.filter((b) => b.row === line.town);
     const anchor = W.buildings.find((b) => b.id === line.anchor);
-    console.log(id + '/' + line.town + ': ' + mine.length + ' new stores beside ' + line.anchor + ' (asked ' + line.count + ')');
+    console.log(id + '/' + line.town + ': ' + mine.length + ' new stores beside ' + (line.anchor || 'nothing, from ' + line.start) + ' (asked ' + line.count + ')');
     if (mine.length < Math.min(line.count, 5)) bad(id, line.town + ' has only ' + mine.length + ' stores');
     if (line.town === 'millbrook' && mine.length < 5) bad(id, 'Millbrook needs 5 or more new stores');
     const road = W.roads.find((r) => r.id === line.road);
@@ -122,13 +130,14 @@ for (const id of REGION_IDS) {
     sorted.forEach((b, i) => {
       if (!!b.joinLo !== i > 0 || !!b.joinHi !== i < sorted.length - 1) bad(id, b.id + ' has wrong join flags');
     });
-    // Names: slots exist, are unique, each null or text.
-    const slots = mine.map((b) => b.slot);
-    if (new Set(slots).size !== slots.length) bad(id, 'duplicate name slots');
-    for (const s of slots) {
-      if (!/^T105-store-\d+$/.test(s || '')) bad(id, 'bad slot ' + s);
-      if (!(s in STORE_NAMES)) bad(id, 'slot ' + s + ' missing from mainStreetNames.js');
-      else if (STORE_NAMES[s] !== null && typeof STORE_NAMES[s] !== 'string') bad(id, 'slot ' + s + ' is neither null nor text');
+    // Names: each town's approved names stand in this order along the street
+    // (low to high x or y), the anchor included, so a re-planned row can't
+    // slide a name onto another store. The repair stops show their own names.
+    const named = [...mine, ...(anchor ? [anchor] : [])].sort((p, q) => (vertical ? p.y - q.y : p.x - q.x)).map((b) => STORE_NAMES[b.id] || null);
+    const want = NAME_ORDER[line.town];
+    if (JSON.stringify(named) !== JSON.stringify(want)) bad(id, line.town + ' names along the street are ' + JSON.stringify(named) + ', want ' + JSON.stringify(want));
+    for (const shop of REPAIR_SHOPS[id] || []) {
+      if (shop.buildingId in STORE_NAMES && STORE_NAMES[shop.buildingId] !== shop.name.toUpperCase()) bad(id, shop.buildingId + ' is ' + shop.name + ' but its sign reads ' + STORE_NAMES[shop.buildingId]);
     }
     // Same plan twice, from the world without the stores.
     const bare = { ...W, buildings: W.buildings.filter((b) => !mine.includes(b)) };
