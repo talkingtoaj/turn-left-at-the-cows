@@ -48,6 +48,7 @@ import { spotFor, spotRegion } from './spots.js';
 import { setRoughnessEnabled, setRollEnabled } from '../src/world/roughness.js';
 import { setScatterEnabled } from '../src/world/scatter.js';
 import { setDrivewaysEnabled } from '../src/world/driveways.js';
+import { setRoadsideEnabled } from '../src/world/roadsideDressing.js';
 import { districtsFor } from '../src/world/districts.js';
 import { createWetness } from '../src/game/wetness.js';
 import { createWeatherClock } from './look/weather.js';
@@ -123,6 +124,7 @@ if (params.get('roll') === 'off') setRollEnabled(false); // dev: compare without
 // Dev: ?scatter=off builds the world without the district scatter (rocks,
 // shrubs, tussocks, outcrops) and without the district grass tints.
 if (params.get('scatter') === 'off') setScatterEnabled(false);
+if (params.get('roadside') === 'off') setRoadsideEnabled(false); // #107: no reflector posts, speed signs or mile markers between towns
 if (params.get('driveways') === 'off') setDrivewaysEnabled(false); // #103: no driveways, no house fences, no back or second-side yard fences, no pickets
 
 // The player's car and camera outlive regions.

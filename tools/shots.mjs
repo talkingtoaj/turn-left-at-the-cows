@@ -507,6 +507,11 @@ const VIEWS = [
   { name: 'millbrook_street', car: { x: 2310, y: 800, heading: 0 }, cam: [2311, 2.4, 790], look: [2300, 3, 640] },
   { name: 'millbrook_church_st', car: { x: 2152, y: 703, heading: 90 }, cam: [2168, 2.4, 703], look: [2310, 3, 690] },
   { name: 'millbrook_air', car: { x: 2310, y: 800, heading: 0 }, cam: [2420, 70, 830], look: [2270, 0, 660] },
+  // Roadside dressing between towns (#107): the town edge sign, a bridge end, a bend, a mile marker.
+  { name: 'roadside_town', car: { x: 2340, y: 960, heading: 0 }, cam: [2343, 1.6, 856], look: [2348.5, 1.9, 840] },
+  { name: 'roadside_bridge', car: { x: 2400, y: 1700, heading: 0 }, cam: [2400, 1.7, 1592], look: [2400, 1.0, 1575] },
+  { name: 'roadside_bend', car: { x: 2349, y: 1350, heading: 0 }, cam: [2349, 1.7, 1250], look: [2344, 1.0, 1222] },
+  { name: 'roadside_mile', car: { x: 2412, y: 1760, heading: 0 }, cam: [2414, 1.7, 1680], look: [2419.4, 1.3, 1664.6] },
 ];
 
 const browser = await launchChromium();
