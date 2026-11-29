@@ -20,9 +20,12 @@ ok(OPENING.SKY_CLEAR < 120, 'the storm has cleared inside the first two minutes'
 // (it starts about 1.2 km off and drifts toward the road).
 const r = DUSTER.road;
 const dist = (s) => Math.hypot(s.x - r.x, s.y - r.y);
-for (const t of [0, 60, 180, 300]) {
-  const s = balloonAt(t);
-  ok(dist(s) > 600 && dist(s) < 3000, 'between 0.6 and 3 km away at ' + t + ' s, got ' + dist(s).toFixed(0));
+// Fenwick's wind rolls 260 to 320 each mission (src/ambient/ambient.js), so check the whole range.
+for (const wind of [260, 290, 320]) {
+  for (const t of [0, 60, 180, 300]) {
+    const s = balloonAt(t, wind);
+    ok(dist(s) > 600 && dist(s) < 3000, 'between 0.6 and 3 km away at ' + t + ' s, wind ' + wind + ', got ' + dist(s).toFixed(0));
+  }
 }
 // Over the first few minutes the balloon is 150 to 400 m up, always.
 for (let t = 0; t <= 1800; t += 5) {

@@ -1621,6 +1621,7 @@ export function createAmbient(world, scenery, opts = {}) {
 
   const amb = {
     birds, cars, animals, people, dust, smoke, clouds, wind, events,
+    windBase, // additive: the mission's prevailing wind heading (the balloon drifts on it)
     chimneys, // additive: [{ id, x, y, z }] chimney tops (z = metres above ground)
     playerSurface: 'paved', // additive: surface under the player car ('paved'|'dirt'|'grass')
     flocks, // additive (internal-ish): bird groups

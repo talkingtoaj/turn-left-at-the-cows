@@ -128,7 +128,7 @@ function hazeMaterial(base) {
   });
 }
 
-export function createBalloon3D(scene, world, terrain, params) {
+export function createBalloon3D(scene, world, terrain, params, windBase) {
   const flag = params.get('balloon');
   if (flag === 'off') return null;
   if (!(world.regionId || 'fenwick').startsWith('fenwick')) return null;
@@ -161,9 +161,10 @@ export function createBalloon3D(scene, world, terrain, params) {
 
   const cur = {};
   const real = new THREE.Vector3(); // where it really is
+  const toReal = new THREE.Vector3();
   const hz = MISSION_LIST[0].startMinutes * 60 + OPENING.SKY_CLEAR; // clock second it appears (the sun is out)
   let startClock = now ? null : hz;
-  const wind = world.windBase ?? BALLOON.windFallback;
+  const wind = windBase ?? world.windBase ?? BALLOON.windFallback; // the same wind the smoke and clouds use
 
   function flightTime(clockSec) {
     if (startClock === null || (now && clockSec < startClock - 1)) startClock = clockSec; // first look, or a replay
@@ -184,7 +185,7 @@ export function createBalloon3D(scene, world, terrain, params) {
       const d = camera ? camera.position.distanceTo(real) : 2000;
       const drawD = camera ? Math.min(d, camera.far - NEAR_FAR_GAP) : d;
       const sc = d > 0 ? drawD / d : 1;
-      if (camera) obj.position.copy(camera.position).addScaledVector(real.sub(camera.position), sc);
+      if (camera) obj.position.copy(camera.position).addScaledVector(toReal.subVectors(real, camera.position), sc);
       else obj.position.copy(real);
       obj.scale.setScalar(sc * MODEL_SCALE);
       const k = Math.min(HAZE_MAX, HAZE_BASE + d * HAZE_PER_M);

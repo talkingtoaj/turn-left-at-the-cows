@@ -19,7 +19,7 @@ import { distToPolyline, distToSegment, pointInPolygon } from '../src/drive/geom
 
 const problems = [];
 const bad = (region, what) => problems.push(region + ': ' + what);
-const NAMED = { d_store: "Gus's store", c_diner: 'the Calder diner', hl_diner_open: 'the Brandt diner' };
+const NAMED = { d_store: "Gus's store", c_diner: 'the Calder diner', br_diner: 'the Brandt diner' };
 
 function rectDist(r, x, y) {
   const a = ((r.angle || 0) * Math.PI) / 180;

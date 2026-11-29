@@ -717,8 +717,6 @@ export function generateScenery(world) {
     addTreeToGrid(t);
   }
 
-  const drives = pads.filter((p) => p.drive);
-  const clear = drives.length ? standing.filter((t) => !drives.some((p) => Math.abs(t.x - p.x) < 80 && Math.abs(t.y - p.y) < 80 && circleHitsRect(t.x, t.y, 5, p))) : standing;
   // Trees on a drive step aside (same trees, same order: the traffic and the
   // hazards read the list, and a shorter one would shift their random streams).
   for (const p of pads) {

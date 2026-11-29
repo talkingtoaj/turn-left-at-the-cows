@@ -258,7 +258,7 @@ async function buildRegion(id, title, quiet = false, mission = 0) {
     planes = createPlanes3D(scene, WORLD, world3d.terrain);
     crew = createRoadCrew({ scene, world: WORLD, terrain: world3d.terrain, collider, params });
     duster = createDuster3D(scene, WORLD, world3d.terrain, params); // ?duster=off|now
-    balloon = createBalloon3D(scene, WORLD, world3d.terrain, params); // ?balloon=off|now
+    balloon = createBalloon3D(scene, WORLD, world3d.terrain, params, amb.windBase); // ?balloon=off|now
     // The tow truck that comes after a breakdown (src3/tow3d.js).
     tow.attach(scene, world3d);
     // Lightning in heavy rain; its thunder is played by the audio.
