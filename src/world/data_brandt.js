@@ -208,9 +208,6 @@ export const BRANDT_SOURCE = {
 
   locals: NPCS_BRANDT,
 
-  // Main Street row (#105, src/world/mainStreet.js).
-  mainStreets: [{ town: 'brandt', road: 'rt40', anchor: 'br_store', side: 'n', count: 5, firstSlot: 11 }],
-
   ambient: {
     bellTower: 'b_church',
     birdPerches: 'trees',

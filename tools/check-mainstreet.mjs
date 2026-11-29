@@ -68,7 +68,7 @@ for (const id of REGION_IDS) {
       // Clear of every road and its verge, and every creek.
       for (const r of W.roads) {
         const d = rectToLine(b, r.points) - r.width / 2;
-        if (d < 6) bad(id, b.id + ' is ' + d.toFixed(1) + ' m from the edge of ' + r.id);
+        if (d < (r.id === line.road ? 1 : 6)) bad(id, b.id + ' is ' + d.toFixed(1) + ' m from the edge of ' + r.id);
       }
       for (const c of W.creeks) if (rectToLine(b, c.points) < 6) bad(id, b.id + ' touches creek ' + c.id);
       // Clear of the small things.
@@ -80,7 +80,7 @@ for (const id of REGION_IDS) {
         ...W.powerLines.flatMap((l) => l.poles.map((p) => ['pole', p.x, p.y])),
         ...W.landmarks.filter((l) => l.x !== undefined).map((l) => ['landmark ' + l.id, l.x, l.y]),
       ];
-      for (const [what, x, y] of smalls) if (rectDist(b, x, y) < 2) bad(id, b.id + ' is on ' + what);
+      for (const [what, x, y] of smalls) if (rectDist(b, x, y) < (what === 'pole' ? 1 : 2)) bad(id, b.id + ' is on ' + what);
       // Clear of every other building, and of its row mates.
       for (const o of others) if (rectsNear(b, o, 0)) bad(id, b.id + ' overlaps ' + o.id);
       for (const o of mine) if (o !== b && rectsNear(b, o, 0)) bad(id, b.id + ' overlaps ' + o.id);
@@ -96,6 +96,16 @@ for (const id of REGION_IDS) {
       const front = edge(probe);
       for (const k of Object.keys(dirs)) if (k !== b.front && edge(dirs[k]) < front - 0.01) bad(id, b.id + ' front is not the side nearest the street');
       if (b.kind !== 'shop') bad(id, b.id + ' is not a shop');
+    }
+    // Fronts stand at the street: no further than 8 m from the pavement edge (sidewalk room, no lot), none on it.
+    for (const b of row) {
+      const probe = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[b.front || { e: 'w', w: 'e', s: 'n', n: 's' }[line.side]];
+      const pts = [-1, 0, 1].map((t) => [b.x + probe[0] * b.w / 2 + (probe[0] ? 0 : t * b.w / 2), b.y + probe[1] * b.h / 2 + (probe[1] ? 0 : t * b.h / 2)]);
+      for (const [x, y] of pts) {
+        const gap = distToPolyline(x, y, road.points) - road.width / 2;
+        if (gap > 8) bad(id, b.id + ' front is ' + gap.toFixed(1) + ' m from the pavement edge (max 8)');
+        if (gap < 1) bad(id, b.id + ' front is only ' + gap.toFixed(1) + ' m from the pavement edge');
+      }
     }
     // One front line, joined side by side.
     const vertical = line.side === 'e' || line.side === 'w';
@@ -134,7 +144,8 @@ for (const id of REGION_IDS) {
   // Nothing existing moved: the data buildings are all still there, same spots.
   for (const b of REGIONS[id].source.buildings) {
     const w = W.buildings.find((q) => q.id === b.id);
-    if (!w || w.x !== b.x || w.y !== b.y || w.w !== b.w || w.h !== b.h) bad(id, 'building ' + b.id + ' moved');
+    const anchored = (REGIONS[id].source.mainStreets || []).some((l) => l.anchor === b.id); // the anchor moves up to the street
+    if (!w || (!anchored && (w.x !== b.x || w.y !== b.y)) || w.w !== b.w || w.h !== b.h) bad(id, 'building ' + b.id + ' moved');
   }
 }
 if (!rows) bad('all', 'no town opted in');

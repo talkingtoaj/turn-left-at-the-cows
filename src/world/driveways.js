@@ -177,7 +177,7 @@ function planFor(world, pads) {
   const out = [];
   for (const b of world.buildings) {
     const kind = DRIVE_KINDS[b.kind];
-    if (!kind) continue;
+    if (!kind || b.row) continue; // a Main Street store (#105) stands at the street: no drive
     const w = kind === 'gravel' ? DRIVEWAY.gravelW : DRIVEWAY.trackW;
     const { lot, own } = lotOf(b, pads);
     // Road spots near the lot, with the gap from the road edge to the lot.

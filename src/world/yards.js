@@ -190,7 +190,7 @@ export function yardPlan(world) {
   // ---- Targets: shops, stores, diners, gas stations, farmhouses, churches.
   const lots = [];
   for (const b of world.buildings) {
-    if (!KINDS.has(b.kind) || (b.kind === 'house' && !more) || (b.farm && SKIP_FARMS.has(b.farm))) continue;
+    if (!KINDS.has(b.kind) || b.row || (b.kind === 'house' && !more) || (b.farm && SKIP_FARMS.has(b.farm))) continue;
     lots.push({ id: b.id, kind: b.kind, b, ...lotOf(world, b, pads, roads) });
   }
   for (const l of churches) {

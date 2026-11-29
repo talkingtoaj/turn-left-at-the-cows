@@ -25,8 +25,11 @@ export const MAIN_STREET = {
   gap: 0.3, // metres between side walls of neighbours (joined, nearly touching)
   widths: [9, 10.5, 12, 13.5], // frontage along the street, picked by hash of the id
   depths: [12, 14, 16], // how deep, picked by hash of the id
-  roadClear: 9, // a store keeps this far from a road edge (metres)
+  roadClear: 9, // a store keeps this far from the edge of any other road (metres)
+  ownClear: 1.5, // and this far from the edge of its own street (the sidewalk strip is in between)
+  maxSetback: 8, // the front line is never further than this from the pavement (check:mainstreet)
   creekClear: 9, // and this far from a creek centre line
+  poleClear: 1.0, // a power pole may stand between the street and a front wall, this close to it
   smallClear: 3.5, // and this far from a sign, mailbox, pole, prop or local
   landmarkClear: 8, // and this far from a landmark
   maxSpan: 130, // the row is never longer than this (metres)
@@ -90,10 +93,10 @@ function outlinePoints(r) {
 }
 
 // Why a store rect can not stand here, or null. `others` are the buildings it must clear (not the row's own anchor side: those are checked by the caller).
-export function blocker(world, rect, others) {
+export function blocker(world, rect, others, own = null) {
   const pts = outlinePoints(rect);
   for (const r of world.roads || []) {
-    const lim = r.width / 2 + MAIN_STREET.roadClear;
+    const lim = r.width / 2 + (own && r.id === own ? MAIN_STREET.ownClear : MAIN_STREET.roadClear);
     if (pts.some(([x, y]) => distToPolyline(x, y, r.points) < lim)) return 'road ' + r.id;
   }
   for (const c of world.creeks || []) {
@@ -105,14 +108,33 @@ export function blocker(world, rect, others) {
   for (const l of world.locals || []) if (l.x !== undefined) small.push(['local ' + l.id, l.x, l.y]);
   for (const p of world.props || []) small.push(['prop', p.x, p.y, p.r || 0]);
   for (const p of world.dressing || []) if (p.x !== undefined) small.push(['dressing ' + p.id, p.x, p.y, p.r || 0]);
-  for (const l of world.powerLines || []) for (const p of l.poles) small.push(['pole', p.x, p.y]);
   for (const [what, x, y, r = 0] of small) if (rectDist(rect, x, y) < MAIN_STREET.smallClear + r) return what;
+  for (const l of world.powerLines || []) for (const p of l.poles) if (rectDist(rect, p.x, p.y) < MAIN_STREET.poleClear) return 'pole';
   for (const l of world.landmarks || []) {
     if (l.x === undefined) continue;
     if (rectDist(rect, l.x, l.y) < MAIN_STREET.landmarkClear + (l.r || 0)) return 'landmark ' + l.id;
   }
   for (const b of others) if (rectsNear(rect, b, 0.1)) return 'building ' + b.id;
   return null;
+}
+
+// Where the street's centre line is across (x for a north-south street, y for an
+// east-west one) at `along` metres on the other axis. Not the anchor's own spot,
+// so planning again after the anchor moved gives the same line.
+function roadAt(pts, vertical, along) {
+  const [a, c] = vertical ? [1, 0] : [0, 1];
+  let best = null;
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1];
+    const q = pts[i];
+    const lo = Math.min(p[a], q[a]);
+    const hi = Math.max(p[a], q[a]);
+    if (along < lo || along > hi) continue;
+    const t = hi === lo ? 0 : (along - p[a]) / (q[a] - p[a]);
+    return p[c] + t * (q[c] - p[c]);
+  }
+  for (const p of pts) if (!best || Math.abs(p[a] - along) < Math.abs(best[a] - along)) best = p;
+  return best[c];
 }
 
 const pick = (list, id, salt) => list[hashString(id + salt) % list.length];
@@ -129,7 +151,19 @@ export function planMainStreet(world, line) {
   const aw = vertical ? anchor.h : anchor.w; // anchor frontage along the street
   const ad = vertical ? anchor.w : anchor.h; // and its depth
   const along0 = vertical ? anchor.y : anchor.x;
-  const front = (vertical ? anchor.x : anchor.y) - dir * (ad / 2); // the shared front line
+  const road = world.roads.find((r) => r.id === line.road);
+  let front = (vertical ? anchor.x : anchor.y) - dir * (ad / 2); // the shared front line
+  if (line.setback !== undefined) {
+    // Main Street: the front line stands `setback` metres from the pavement edge,
+    // measured at the anchor, and the anchor moves up to it (its width and depth stay).
+    front = roadAt(road.points, vertical, along0) + dir * (road.width / 2 + line.setback);
+    const across = front + dir * (ad / 2);
+    const moved = vertical ? { ...anchor, x: across } : { ...anchor, y: across };
+    const why = blocker(world, moved, world.buildings.filter((b) => b !== anchor), line.road);
+    if (why) throw new Error('mainStreet ' + line.town + ': anchor ' + anchor.id + ' blocked at the street by ' + why);
+    if (vertical) anchor.x = round(across);
+    else anchor.y = round(across);
+  }
   const base = world.buildings.slice();
   const placed = [];
   const edges = { lo: along0 - aw / 2, hi: along0 + aw / 2 };
@@ -147,7 +181,7 @@ export function planMainStreet(world, line) {
     const across = front + dir * (dp / 2);
     const rect = vertical ? { x: across, y: centre, w: dp, h: wd, angle: 0 } : { x: centre, y: across, w: wd, h: dp, angle: 0 };
     const spanOk = Math.max(Math.abs(centre + (end === 'hi' ? wd / 2 : -wd / 2) - along0), 0) <= MAIN_STREET.maxSpan / 2 + aw / 2;
-    if (!spanOk || blocker(world, rect, base.concat(placed))) {
+    if (!spanOk || blocker(world, rect, base.concat(placed), line.road)) {
       open[end] = false;
       continue;
     }
