@@ -8,6 +8,7 @@ import { TOPICS } from './topics.js';
 import { generateFill, fieldDefaults } from './fill.js';
 import { airfieldOf, seededWindFrom } from './airfield.js';
 import { mainStreetBuildings } from './mainStreet.js';
+import { feedmillOff, withoutFeedmill } from './feedmill.js';
 
 const STEP = 9; // metres per polyline piece after smoothing
 
@@ -200,7 +201,7 @@ export function buildWorld(source) {
 
   const buildings = new Map(src.buildings.map((b) => [b.id, b]));
   const bridges = new Map(w.bridges.map((b) => [b.id, b]));
-  w.landmarks = src.landmarks.map((l) => {
+  w.landmarks = withoutFeedmill(src.landmarks, feedmillOff(globalThis.location?.search)).map((l) => {
     if (!l.bridgeId) return l;
     const b = bridges.get(l.bridgeId);
     return { ...l, x: b.x, y: b.y, angle: b.angle };

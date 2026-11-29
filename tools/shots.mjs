@@ -508,6 +508,11 @@ const VIEWS = [
   { name: 'millbrook_church_st', car: { x: 2152, y: 703, heading: 90 }, cam: [2168, 2.4, 703], look: [2310, 3, 690] },
   { name: 'millbrook_row', car: { x: 2310, y: 700, heading: 0 }, cam: [2312, 2.6, 662], look: [2340, 4, 590] },
   { name: 'millbrook_row_air', car: { x: 2310, y: 800, heading: 0 }, cam: [2290, 28, 690], look: [2340, 0, 595] },
+  // The feed mill (#108): close from Creek Road, from Highway 9 coming north, from Ridge Road, from the air.
+  { name: 'feedmill_close', car: { x: 2060, y: 716, heading: 90 }, cam: [2072, 2.4, 718], look: [2092, 9, 752] },
+  { name: 'feedmill_hwy9', car: { x: 2375, y: 1000, heading: 0 }, cam: [2380, 2.4, 880], look: [2090, 14, 752] },
+  { name: 'feedmill_ridge', car: { x: 2300, y: 560, heading: 0 }, cam: [2305, 2.4, 540], look: [2090, 14, 752] },
+  { name: 'feedmill_air', car: { x: 2060, y: 716, heading: 90 }, cam: [2030, 40, 840], look: [2092, 8, 752] },
   { name: 'millbrook_air', car: { x: 2310, y: 800, heading: 0 }, cam: [2420, 70, 830], look: [2270, 0, 660] },
 ];
 
