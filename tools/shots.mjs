@@ -503,6 +503,10 @@ const VIEWS = [
   { name: 'kindb_diner_road', car: { x: 1600, y: 1599, heading: 90 }, cam: [1598, 1.5, 1600], look: [1622, 2.2, 1636] },
   { name: 'kindb_store_close', car: { x: 3902, y: 2300, heading: 180 }, cam: [3919, 2.6, 2331], look: [3935, 2, 2318] },
   { name: 'kindb_store_road', car: { x: 3902, y: 2300, heading: 180 }, cam: [3903, 1.5, 2294], look: [3934, 2.2, 2318] },
+  // Millbrook as a town (SPEC 9t): up Highway 9 into the junction, Church Street east-west, and from the air.
+  { name: 'millbrook_street', car: { x: 2310, y: 800, heading: 0 }, cam: [2311, 2.4, 790], look: [2300, 3, 640] },
+  { name: 'millbrook_church_st', car: { x: 2152, y: 703, heading: 90 }, cam: [2168, 2.4, 703], look: [2310, 3, 690] },
+  { name: 'millbrook_air', car: { x: 2310, y: 800, heading: 0 }, cam: [2420, 70, 830], look: [2270, 0, 660] },
 ];
 
 const browser = await launchChromium();

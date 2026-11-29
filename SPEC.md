@@ -458,3 +458,14 @@ The owner wants the last days spent on moments that make a player say "oh wow", 
 - **Later if time:** nothing left; Round 3 took what it wanted. **After the jam:** irrigation sprinkler, combine, in-car view (9o's "no in-car view" stands), Ray's joy flight.
 - **Every ticket** sits behind a URL flag so a shaky one can be switched off, brings before and after shots, and keeps 60 FPS on built-in graphics (`docs/agents/frame-rate.md`). New spoken or written lines go through the review rule.
 - **Shipping:** the current build is submitted on 29 Nov as planned; this work goes out as an itch update before 1 Dec 13:37 PST.
+
+### 9t. Towns that look like towns (LOCKED, 29 Nov 2026, owner after a brainstorm)
+Tickets: see the issues labelled for 9t (Main Street row, town street dressing, roadside dressing, feed mill).
+Millbrook is three houses and a shop at a junction; it should read as a town. Build a town kit once, use it in Millbrook first, then in the other towns (Ashford, Calder, Brandt, and lightly in the hamlets Dunmore and Oakham), and dress the roads between towns where it fits. Ships in the itch update before 1 Dec.
+
+- **Main Street row:** a row of joined stores along a town's main street, reusing the #70 shop models (brick block, false front) in the shared batch. Millbrook gets 5 or 6 on Church Street; other towns opt in with one data line each.
+- **Store names:** painted on the sign bands, through line review (CLAUDE.md). Until a name is approved its band stays blank.
+- **Town street dressing:** sidewalks and curbs, streetlights, a flashing yellow light at the main junction, benches, a newspaper box, a blue mailbox, pickups parked nose-in at the stores. Dense at the center, thinning out at the town's edge. Every town, instanced or batched.
+- **Roadside dressing between towns:** lighter: reflector posts at bends and bridge ends, speed limit signs at town edges (plain signs, no review), and other roadside things a 1992 county road has. Nothing in a field, a drive or a way past a fallen tree.
+- **Millbrook's feed mill:** a wooden feed mill with a tall elevator leg and bins by the creek on Millbrook's edge, so the town shows from far off. Not a water tower: Fenwick has one, and locals say "the water tower". It was there in 1987, so it is not a shift. No topic for now: locals already say "the mill" for the old mill ruin, so a label for it needs line review and must not be "the mill".
+- **Every ticket:** a `?flag=off` switch, before and after shots, a Millbrook view added to `check:budget`, and `check:budget` inside its limits.
