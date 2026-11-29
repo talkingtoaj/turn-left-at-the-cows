@@ -2,7 +2,8 @@
 // the car. Sidewalks with a curb, cobra-head streetlights, a flashing yellow
 // light over the main junction, a bench, newspaper box, blue mailbox and
 // trash can at the shops, and pickups and cars parked nose-in in front of
-// them. Pure data, no three.js: src3/world3d/streetDress3d.js draws it, the
+// them (in a Main Street row's front, a parking strip at the road edge with
+// cars parked parallel, then the sidewalk behind it). Pure data, no three.js: src3/world3d/streetDress3d.js draws it, the
 // collider adds its solids, and tools/check-street-dress.mjs checks the plan.
 //
 // It reads the roads and the buildings generically (every shop, store, diner
@@ -16,6 +17,7 @@
 // `?streetdress=off` gives an empty plan (setStreetDressEnabled).
 //
 //   planStreetDress(world, scenery) -> {
+//     strips:   [{ id, town, roadId, side, pts: [{ x, y, nx, ny, w }] }]  parking strip in front of a Main Street row, from the road edge
 //     walks:    [{ id, town, roadId, side, pts: [{ x, y, nx, ny, w }] }]  inner edge point, unit normal out, width
 //     lights:   [{ id, town, x, y, heading, arm }]       heading: the way the arm reaches (over the road)
 //     flashers: [{ id, town, x, y, jx, jy, heading }]    pole at (x, y), head over the junction (jx, jy)
@@ -41,6 +43,9 @@ export const STREET = {
   walkW: 1.8, // sidewalk width
   curbH: 0.15, // curb height above the road
   curbGap: 0.1, // between the road edge and the curb
+  stripW: 2.4, // paved parking strip at the road edge in front of a Main Street row (#105): parallel spots
+  stripSpot: 6.0, // m along the street per parallel spot
+  stripGap: 0.4, // a parked car keeps this far from the travel lane's edge
   step: 1.5, // sampling step along a street
   minRun: 6, // a sidewalk piece shorter than this is dropped
   walkR: 0.7, // sidewalks, lights and the flasher stay within this fraction of ambienceR
@@ -82,7 +87,7 @@ export function flasherOn(t) {
   return ((t % p) + p) % p < p / 2;
 }
 
-const EMPTY = () => ({ walks: [], lights: [], flashers: [], things: [], cars: [] });
+const EMPTY = () => ({ strips: [], walks: [], lights: [], flashers: [], things: [], cars: [] });
 const hash01 = (s) => makeRng(hashString(s))();
 const cache = new WeakMap();
 
@@ -235,7 +240,8 @@ function planTown(plan, town, ob) {
           const p = pointAlong(rd.points, cum, s);
           const nx = -p.dy * side;
           const ny = p.dx * side;
-          const d0 = rd.width / 2 + S.curbGap;
+          const inRow = rowFront(ob, p, nx, ny, rd.width / 2, town.id); // a Main Street row stands here: strip, then the sidewalk behind it
+          const d0 = rd.width / 2 + S.curbGap + (inRow ? S.stripW : 0);
           const sx = p.x + nx * d0;
           const sy = p.y + ny * d0;
           let w = 0;
@@ -246,7 +252,12 @@ function planTown(plan, town, ob) {
               if (pts.every((o) => clear(ob, p.x + nx * o, p.y + ny * o, 0.35, { skipRoad: rd }) && distToPolyline(p.x + nx * o, p.y + ny * o, rd.points) > rd.width / 2 + 0.05)) { w = tryW; break; }
             }
           }
-          steps.push({ s, x: sx, y: sy, nx, ny, w, rx: p.x, ry: p.y });
+          let strip = false;
+          if (inRow) {
+            const e0 = rd.width / 2 + 0.05;
+            strip = !nearJunction(ob, p.x, p.y, S.junctionClear) && [e0 + 0.1, e0 + S.stripW / 2, e0 + S.stripW - 0.15].every((o) => clear(ob, p.x + nx * o, p.y + ny * o, 0.3, { skipRoad: rd }));
+          }
+          steps.push({ s, x: sx, y: sy, nx, ny, w, rx: p.x, ry: p.y, tx: p.dx, ty: p.dy, row: inRow, strip });
         }
         let run = [];
         let idx = 0;
@@ -258,10 +269,12 @@ function planTown(plan, town, ob) {
           run = [];
         };
         for (const st of steps) {
+          if (run.length && run[0].row !== st.row) flush(); // the offset changes where a row starts or ends
           if (st.w > 0) run.push(st);
           else flush();
         }
         flush();
+        stripsAlong(plan, town, rd, side, steps, ob, dist, R, isTown);
       }
     }
     flasherAt(plan, town, ob);
@@ -272,7 +285,7 @@ function planTown(plan, town, ob) {
     const { b, rd, q, nx, ny, tx, ty, ext, half } = sl;
     const heading = (hd) => headingOf(hd[0], hd[1]);
     const toRoad = heading([-nx, -ny]);
-    const off = half + S.curbGap + S.walkW * 0.55; // thing line: on the sidewalk, or the shoulder
+    const off = half + S.curbGap + (b.row ? S.stripW : 0) + S.walkW * 0.55; // thing line: on the sidewalk, or the shoulder
     const at = (s, o) => ({ x: q.x + tx * s + nx * o, y: q.y + ty * s + ny * o });
     const things = isTown
       ? [['bench', -ext * 0.55], ['trash', ext * 0.8], ['newsbox', -ext * 0.9], ['mailbox', ext * 0.45]]
@@ -290,7 +303,8 @@ function planTown(plan, town, ob) {
       if (kind === 'newsbox' && plan.things.some((t) => t.kind === 'newsbox' && Math.hypot(t.x - p.x, t.y - p.y) < S.newsboxGap)) return;
       plan.things.push({ id: `thing_${b.id}_${kind}${i}`, town: town.id, kind, x: p.x, y: p.y, heading: toRoad });
     });
-    // Cars: nose toward the building, behind the sidewalk.
+    // Cars: nose toward the building, behind the sidewalk. (A Main Street store gets parallel spots in its strip instead.)
+    if (b.row) continue;
     const carO = half + S.curbGap + S.walkW + 0.5 + S.carLen / 2;
     const carHeading = heading([nx, ny]);
     let k = 0;
@@ -307,6 +321,92 @@ function planTown(plan, town, ob) {
       plan.cars.push({ id, town: town.id, kind: CAR_KINDS[h % CAR_KINDS.length], x: p.x, y: p.y, heading: carHeading, color: CAR_COLORS[(h >>> 8) % CAR_COLORS.length] });
     }
   }
+}
+
+// Does a Main Street store (#105) stand in front of this road point, on the side the normal points?
+function rowFront(ob, p, nx, ny, half, townId) {
+  const x = p.x + nx * (half + STREET.stripW + STREET.curbGap + STREET.walkW * 0.6);
+  const y = p.y + ny * (half + STREET.stripW + STREET.curbGap + STREET.walkW * 0.6);
+  for (const b of ob.world.buildings) {
+    if (b.row === townId && rectDist({ x: b.x, y: b.y, w: b.w, h: b.h, angle: b.angle || 0 }, x, y) < 3.2) return true;
+  }
+  return false;
+}
+
+// Parking strips in front of a row, and cars parked parallel in them: heading
+// along the street (the way traffic goes on that side), about a spot every
+// stripSpot metres, the same chance rules as the nose-in cars. Never in the lane.
+function stripsAlong(plan, town, rd, side, steps, ob, dist, R, isTown) {
+  const S = STREET;
+  let run = [];
+  let idx = 0;
+  const flush = () => {
+    if (run.length * S.step >= S.minRun) {
+      const id = `strip_${town.id}_${rd.id}_${side > 0 ? 'r' : 'l'}${idx++}`;
+      plan.strips.push({ id, town: town.id, roadId: rd.id, side, pts: run.map((r) => ({ x: r.rx + r.nx * (rd.width / 2 + 0.05), y: r.ry + r.ny * (rd.width / 2 + 0.05), nx: r.nx, ny: r.ny, w: S.stripW - 0.05 })) });
+      parkAlong(plan, town, rd, side, run, id, ob, dist, R, isTown);
+    }
+    run = [];
+  };
+  for (const st of steps) {
+    if (st.strip) run.push(st);
+    else flush();
+  }
+  flush();
+}
+
+function parkAlong(plan, town, rd, side, run, id, ob, dist, R, isTown) {
+  const S = STREET;
+  const mine = [];
+  const o = rd.width / 2 + S.stripGap + S.carW / 2;
+  const heading = headingOf(run[0].tx * side, run[0].ty * side);
+  let k = 0;
+  const first = run[0].s;
+  const last = run[run.length - 1].s;
+  for (let s = first + S.stripSpot / 2; s <= last - S.stripSpot / 2 + 1e-6; s += S.stripSpot) {
+    const st = run.reduce((a, b) => (Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a));
+    const x = st.rx + st.nx * o;
+    const y = st.ry + st.ny * o;
+    const h = headingOf(st.tx * side, st.ty * side);
+    const cid = `${id}_car${k++}`;
+    const ok = stripCarClear(ob, x, y, h, rd) && !plan.cars.some((c) => Math.hypot(c.x - x, c.y - y) < S.carLen + 0.3);
+    mine.push({ cid, x, y, h, ok, d: dist(x, y) });
+  }
+  void heading;
+  let placed = 0;
+  const put = (m) => {
+    const hh = hashString(m.cid);
+    plan.cars.push({ id: m.cid, town: town.id, kind: CAR_KINDS[hh % CAR_KINDS.length], x: m.x, y: m.y, heading: m.h, color: CAR_COLORS[(hh >>> 8) % CAR_COLORS.length], strip: true });
+    placed++;
+  };
+  for (const m of mine) {
+    if (!m.ok) continue;
+    const prob = S.carP * Math.max(0, 1 - m.d / (R * S.carEdge)) * (isTown ? 1 : 0.4);
+    if (hash01(m.cid) < prob) put(m);
+  }
+  // A Main Street with no car at all reads as abandoned: the spot nearest the center always gets one.
+  if (!placed) {
+    const best = mine.filter((m) => m.ok).sort((a, b) => a.d - b.d)[0];
+    if (best) put(best);
+  }
+}
+
+// A car parked in a strip: its footprint clear of everything, and off the travel lane.
+function stripCarClear(ob, x, y, heading, rd) {
+  const a = (heading * Math.PI) / 180;
+  const fx = Math.sin(a);
+  const fy = -Math.cos(a);
+  const rx = Math.cos(a);
+  const ry = Math.sin(a);
+  for (let i = -1; i <= 1; i += 2) {
+    for (let j = -3; j <= 3; j++) {
+      const px = x + rx * i * (STREET.carW / 2) + fx * j * (STREET.carLen / 6);
+      const py = y + ry * i * (STREET.carW / 2) + fy * j * (STREET.carLen / 6);
+      if (!clear(ob, px, py, 0.2, { ground: true, skipRoad: rd })) return false;
+      if (distToPolyline(px, py, rd.points) < rd.width / 2 + 0.35) return false;
+    }
+  }
+  return !clear(ob, x, y, 0.2, { ground: true, skipRoad: rd }) ? false : true;
 }
 
 // Is there a house, shop or the like within frontR of the point, on the side the sidewalk is on?

@@ -104,13 +104,13 @@ for (const id of REGION_IDS) {
       for (const [x, y] of pts) {
         const gap = distToPolyline(x, y, road.points) - road.width / 2;
         if (gap > 8) bad(id, b.id + ' front is ' + gap.toFixed(1) + ' m from the pavement edge (max 8)');
-        if (gap < 1) bad(id, b.id + ' front is only ' + gap.toFixed(1) + ' m from the pavement edge');
+        if (gap < 4.5) bad(id, b.id + ' front is only ' + gap.toFixed(1) + ' m from the pavement edge');
       }
     }
     // One front line, joined side by side.
     const vertical = line.side === 'e' || line.side === 'w';
     const fronts = row.map((b) => (vertical ? b.x + (line.side === 'e' ? -b.w / 2 : b.w / 2) : b.y + (line.side === 's' ? -b.h / 2 : b.h / 2)));
-    if (Math.max(...fronts) - Math.min(...fronts) > 0.05) bad(id, line.town + ' fronts do not share a line');
+    if (!line.follow && Math.max(...fronts) - Math.min(...fronts) > 0.05) bad(id, line.town + ' fronts do not share a line');
     const sorted = row.slice().sort((p, q) => (vertical ? p.y - q.y : p.x - q.x));
     for (let i = 1; i < sorted.length; i++) {
       const a = sorted[i - 1];

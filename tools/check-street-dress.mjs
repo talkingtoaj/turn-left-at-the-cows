@@ -1,6 +1,9 @@
 // Town street dressing (#106, SPEC 9t, src/world/streetDress.js):
 // - every town has sidewalks, streetlights, a flashing light, street things and
-//   parked cars; hamlets only a few things and a car, no sidewalks or lights
+//   parked cars (a town with no car fails); hamlets only a few things and a car, no sidewalks or lights
+// - every Main Street row (#105) has a paved parking strip in front and at least
+//   one car parked in it, per row; strips cover no junction or driveway; no car
+//   overlaps a travel lane
 // - the plan is the same when built twice, thins out toward a town's edge and
 //   keeps inside it
 // - nothing in a lane, a driveway, a junction, on a bridge, in water, or
@@ -18,7 +21,8 @@ import { setRegion, REGION_IDS } from '../src/world/world.js';
 import { generateScenery, makePads, partRect } from '../src/drive/layout.js';
 import { Collider } from '../src/drive/collider.js';
 import { createAmbient } from '../src/ambient/ambient.js';
-import { distToPolyline, localToWorld, measurePolyline, pointAlong, makeRng } from '../src/drive/geom.js';
+import { REGIONS } from '../src/world/regions.js';
+import { distToPolyline, nearestOnPolyline, localToWorld, measurePolyline, pointAlong, makeRng } from '../src/drive/geom.js';
 import { rectDist } from '../src/world/yards.js';
 import {
   planStreetDress, buildStreetDress, findJunctions, streetDressSolids, setStreetDressEnabled, flasherOn, STREET,
@@ -113,6 +117,32 @@ for (const id of REGION_IDS) {
     if (j) bad(`${o.id}: at a junction (${Math.round(j.x)}, ${Math.round(j.y)})`);
   }
 
+  // Main Street rows: a strip and at least one car in it, per row; strips off junctions and driveways.
+  for (const line of REGIONS[id].source.mainStreets || []) {
+    const stores = W.buildings.filter((b) => b.row === line.town);
+    const strips = plan.strips.filter((s) => s.town === line.town);
+    const cars = plan.cars.filter((q) => q.town === line.town && q.strip);
+    if (!strips.length) bad(`${line.town}: the row has no parking strip`);
+    if (!cars.length) bad(`${line.town}: no car parked in front of the row (${stores.length} stores)`);
+    for (const q of cars) {
+      // Parallel to the street, and every corner outside the travel lane.
+      const rd = W.roads.find((r) => r.id === line.road);
+      const near = nearestOnPolyline(q.x, q.y, rd.points);
+      const hd = (q.heading * Math.PI) / 180;
+      const along = Math.abs(Math.sin(hd) * near.dx - Math.cos(hd) * near.dy);
+      if (along < 0.95) bad(`${q.id}: not parked along the street`);
+      for (const p of footPoints(q, 'car')) if (distToPolyline(p.x, p.y, rd.points) < rd.width / 2) bad(`${q.id}: sticks into the travel lane`);
+    }
+    for (const s of strips) {
+      for (const p of s.pts) {
+        const x = p.x + p.nx * p.w / 2;
+        const y = p.y + p.ny * p.w / 2;
+        if (findJunctions(W.roads).some((j) => Math.hypot(j.x - x, j.y - y) < STREET.junctionClear - 0.5)) bad(`${s.id}: covers a junction`);
+        for (const d of drives) if (rectDist(d, x, y) < 0) bad(`${s.id}: covers a driveway`);
+      }
+    }
+  }
+
   // The flasher: one per town (not hamlet), over a junction, clear of the lane.
   for (const t of W.towns) {
     towns++;
@@ -122,7 +152,8 @@ for (const id of REGION_IDS) {
       if (fl.length !== 1) bad(`${t.id}: ${fl.length} flashers, want 1`);
       if (!mine(plan.walks).length) bad(`${t.id}: no sidewalks`);
       if (!mine(plan.lights).length) bad(`${t.id}: no streetlights`);
-      if (!mine(plan.things).length && !mine(plan.cars).length) console.log(`  note: ${t.id} has no shops yet, so no street things or cars`);
+      if (!mine(plan.things).length) bad(`${t.id}: no street things`);
+      if (!mine(plan.cars).length) bad(`${t.id}: no parked cars`);
     } else {
       if (fl.length || mine(plan.walks).length || mine(plan.lights).length) bad(`${t.id}: a hamlet got sidewalks, lights or a flasher`);
       if (!mine(plan.things).length) bad(`${t.id}: a hamlet has no street things`);

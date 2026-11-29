@@ -3,6 +3,8 @@
 // understands (kind 'shop': collider, pads, driveways, yards, maps). Pure data,
 // no three.js. A town opts in with one line in its data file:
 //
+// A line's setback leaves room for a parking strip, a curb and a sidewalk (streetDress.js).
+// `follow: true` lets each store keep that distance from a sloping street (staggered fronts).
 //   mainStreets: [{ town: 'millbrook', road: 'millbrook_st', anchor: 'm_h3', side: 'e', count: 5, firstSlot: 1 }]
 //
 // The row grows both ways from the anchor, an existing shop that stays where it
@@ -182,7 +184,8 @@ export function planMainStreet(world, line) {
     const wd = pick(MAIN_STREET.widths, id, 'w');
     const dp = pick(MAIN_STREET.depths, id, 'd');
     const centre = end === 'hi' ? edges.hi + MAIN_STREET.gap + wd / 2 : edges.lo - MAIN_STREET.gap - wd / 2;
-    const across = front + dir * (dp / 2);
+    const fr = line.follow ? roadAt(road.points, vertical, centre) + dir * (road.width / 2 + line.setback) : front; // follow: a sloping street, each front keeps its own distance
+    const across = fr + dir * (dp / 2);
     const rect = vertical ? { x: across, y: centre, w: dp, h: wd, angle: 0 } : { x: centre, y: across, w: wd, h: dp, angle: 0 };
     const spanOk = Math.max(Math.abs(centre + (end === 'hi' ? wd / 2 : -wd / 2) - along0), 0) <= MAIN_STREET.maxSpan / 2 + aw / 2;
     if (!spanOk || blocker(world, rect, base.concat(placed), line.road)) {

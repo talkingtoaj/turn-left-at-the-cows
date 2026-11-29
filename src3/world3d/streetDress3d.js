@@ -19,6 +19,7 @@ import { planStreetDress, STREET, flasherOn } from '../../src/world/streetDress.
 const CONCRETE = 0xbab6ab;
 const CURB = 0xa29e94;
 const SIDE = 0x8d8a82;
+const STRIP = 0x5f6164; // the parking strip: paved, a little lighter than the travel lane
 const STEEL = 0x6c7177;
 const DARK = 0x23262b;
 const GLASS = 0x2b3a44;
@@ -29,10 +30,10 @@ const LENS_OFF = 0x4f4012;
 const I = new THREE.Matrix4();
 
 // One sidewalk run: a flat top slab a curb high, its road-side face and its far face.
-function walkGeometry(walk, terrain) {
+function walkGeometry(walk, terrain, flat = false) {
   const pos = [];
   const col = [];
-  const c1 = new THREE.Color(CONCRETE);
+  const c1 = new THREE.Color(flat ? STRIP : CONCRETE);
   const c2 = new THREE.Color(CURB);
   const c3 = new THREE.Color(SIDE);
   const quad = (a, b, c, d, color) => {
@@ -44,7 +45,7 @@ function walkGeometry(walk, terrain) {
   const P = walk.pts;
   const rows = P.map((p) => {
     const g = terrain.heightAt(p.x, p.y);
-    const top = g + STREET.curbH;
+    const top = g + (flat ? 0.03 : STREET.curbH);
     const ox = p.x + p.nx * p.w;
     const oy = p.y + p.ny * p.w;
     return { ix: p.x, iy: p.y, ox, oy, top, g, go: terrain.heightAt(ox, oy) };
@@ -135,12 +136,13 @@ export function createStreetDress3D(scene, { world, scenery, terrain }) {
   const L = partsLibrary();
   const S = STREET;
   const none = { group: null, update() {}, plan, stats: { walks: 0, lights: 0, flashers: 0, things: 0, cars: 0 } };
-  const total = plan.walks.length + plan.lights.length + plan.flashers.length + plan.things.length + plan.cars.length;
+  const total = plan.strips.length + plan.walks.length + plan.lights.length + plan.flashers.length + plan.things.length + plan.cars.length;
   if (!total) return none;
   const T = (x, y) => terrain.heightAt(x, y);
   const onWalk = (x, y) => plan.walks.some((w) => w.pts.some((p) => Math.hypot(p.x + p.nx * p.w * 0.5 - x, p.y + p.ny * p.w * 0.5 - y) < p.w * 0.6));
 
   // Sidewalks: ground level, no shadow.
+  for (const w of plan.strips) batch.add(walkGeometry(w, terrain, true), I, 0xffffff, { keepColors: true, cast: false, share: true }); // parking strips (#105): the same shared batch
   for (const w of plan.walks) batch.add(walkGeometry(w, terrain), I, 0xffffff, { keepColors: true, cast: false, share: true });
 
   // Streetlights.
