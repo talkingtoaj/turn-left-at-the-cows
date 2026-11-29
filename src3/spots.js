@@ -19,6 +19,12 @@ export const SPOTS = {
   roadcrew: { at: [2060, 2134], road: 'hwy9', toward: [2124, 2121] }, // Highway 9, 60 m before the road crew (#95)
   duster: { at: [1850, 2180], road: 'hwy9', toward: [2000, 2150] }, // Highway 9 at the crop duster's field (#90)
   plowed: { at: [2400, 1255], road: 'hwy9', toward: [2400, 1100] }, // plowed field by Highway 9 (pf_5)
+  // Towns (#105-#108, SPEC 9t): Main Street rows, sidewalks, parked cars, roadside.
+  millbrook: { at: [2340, 960], road: 'hwy9', toward: [2300, 700] }, // Highway 9 north into Millbrook: the 35 sign, then Main Street on Church Street
+  feedmill: { at: [1950, 740], road: 'creek_rd', toward: [2300, 700] }, // Creek Road east toward Millbrook, the feed mill ahead on the left
+  calder: { at: [4600, 1160], road: 'rt40', toward: [4835, 1166] }, // Route 40 east into Calder's Main Street
+  ashford_corner: { at: [600, 2470], road: 'ashford_st', toward: [600, 2400] }, // Ashford Street north to the Highway 9 corner
+  junk_car: { at: [612, 1890], road: 'creek_rd', toward: [600, 2000] }, // Creek Road south, the rusted car in the weeds on the right
   // Region 2, Brandt country (mission 3, the airfield).
   airfield: { region: 'brandt', at: [3318, 1100], road: 'pike_ln', toward: [3326, 1052] }, // top of Pike Lane at the club's gate
   airfield_far: { region: 'brandt', at: [2700, 1700], road: 'rt40', toward: [3300, 1712] }, // Route 40 east of Sandy Creek, the downwind leg overhead, field ~1 km north

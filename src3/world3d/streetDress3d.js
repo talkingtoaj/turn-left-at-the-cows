@@ -31,6 +31,10 @@ const LENS_OFF = 0x4f4012;
 
 const I = new THREE.Matrix4();
 const STRIP_LIFT = PAVED_LIFT + 0.01;
+// The sidewalk top: a curb's height above the tar (the tar itself sits
+// PAVED_LIFT above the ground). At ground + curbH it was 2 cm over the road,
+// and further off the road drew over it.
+const WALK_TOP = PAVED_LIFT + STREET.curbH;
 // Parked cars use the traffic bodies (traffic3d.js: lofted, and the fine
 // body up close). The traffic type comes from the id's number (carkit.js
 // TYPE_OF), so each kind gets an id on one of its slots.
@@ -54,7 +58,7 @@ function walkGeometry(walk, terrain, flat = false) {
     const g = terrain.heightAt(p.x, p.y);
     // The strip sits just above the road's gravel shoulder (SHOULDER_LIFT):
     // below it, the two fought for the same pixels further off.
-    const top = g + (flat ? STRIP_LIFT : STREET.curbH);
+    const top = g + (flat ? STRIP_LIFT : WALK_TOP);
     const ox = p.x + p.nx * p.w;
     const oy = p.y + p.ny * p.w;
     return { ix: p.x, iy: p.y, ox, oy, top, g, go: terrain.heightAt(ox, oy) };
@@ -152,7 +156,7 @@ export function createStreetDress3D(scene, { world, scenery, terrain, surfaceAt,
 
   // Street things.
   for (const t of plan.things) {
-    const lift = onWalk(t.x, t.y) ? S.curbH : 0;
+    const lift = onWalk(t.x, t.y) ? WALK_TOP : 0;
     const base = T(t.x, t.y) + lift;
     const P = (geo, lx, ly, up, color, opts = {}) => batch.place(geo, t.x, t.y, base, t.heading, lx, ly, up, color, { share: true, cast: false, ...opts });
     if (t.kind === 'bench') {
