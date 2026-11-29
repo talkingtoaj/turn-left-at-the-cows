@@ -506,6 +506,8 @@ const VIEWS = [
   // Millbrook as a town (SPEC 9t): up Highway 9 into the junction, Church Street east-west, and from the air.
   { name: 'millbrook_street', car: { x: 2310, y: 800, heading: 0 }, cam: [2311, 2.4, 790], look: [2300, 3, 640] },
   { name: 'millbrook_church_st', car: { x: 2152, y: 703, heading: 90 }, cam: [2168, 2.4, 703], look: [2310, 3, 690] },
+  { name: 'millbrook_row', car: { x: 2310, y: 700, heading: 0 }, cam: [2312, 2.6, 662], look: [2340, 4, 590] },
+  { name: 'millbrook_row_air', car: { x: 2310, y: 800, heading: 0 }, cam: [2290, 28, 690], look: [2340, 0, 595] },
   { name: 'millbrook_air', car: { x: 2310, y: 800, heading: 0 }, cam: [2420, 70, 830], look: [2270, 0, 660] },
 ];
 

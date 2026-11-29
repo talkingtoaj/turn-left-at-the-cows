@@ -353,6 +353,12 @@ export const WORLD_SOURCE = {
   // People the player can talk to (within ~25 m, press E). See npcs.js.
   locals: NPCS,
 
+  // Main Street rows (#105, src/world/mainStreet.js): joined stores beside an existing shop.
+  mainStreets: [
+    { town: 'millbrook', road: 'millbrook_st', anchor: 'm_h3', side: 'e', count: 5, firstSlot: 1 },
+    { town: 'calder', road: 'rt40', anchor: 'c_feed', side: 's', count: 5, firstSlot: 6 },
+  ],
+
   // Ambient sound/animation hooks (used later by other agents).
   ambient: {
     bellTower: 'church', // landmark id whose bell rings on the hour
