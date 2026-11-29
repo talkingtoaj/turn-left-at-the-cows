@@ -57,6 +57,7 @@ export const STREET = {
   carMargin: 0.7, // clear space round a parked car
   carP: 0.85, // chance of a car in a spot at the center, falling to 0 at carEdge of the town radius
   carEdge: 0.8,
+  newsboxGap: 30, // m between news boxes
   thingEdge: 0.85, // street things stay within this fraction of ambienceR
   flasherH: 7.2, // flasher pole height
   flasherHead: 5.3, // height the head hangs at
@@ -283,6 +284,10 @@ function planTown(plan, town, ob) {
       if (dist(p.x, p.y) > R * S.thingEdge || nearJunction(ob, p.x, p.y, S.junctionClear)) return;
       if (!clear(ob, p.x, p.y, r, { ground: true })) return;
       if (plan.things.some((t) => Math.hypot(t.x - p.x, t.y - p.y) < 1.8)) return;
+      // A town has one blue mailbox, and news boxes stand well apart: one
+      // per store reads as a row of clutter on a Main Street (#105).
+      if (kind === 'mailbox' && plan.things.some((t) => t.kind === 'mailbox' && t.town === town.id)) return;
+      if (kind === 'newsbox' && plan.things.some((t) => t.kind === 'newsbox' && Math.hypot(t.x - p.x, t.y - p.y) < S.newsboxGap)) return;
       plan.things.push({ id: `thing_${b.id}_${kind}${i}`, town: town.id, kind, x: p.x, y: p.y, heading: toRoad });
     });
     // Cars: nose toward the building, behind the sidewalk.

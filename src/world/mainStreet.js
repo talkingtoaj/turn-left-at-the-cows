@@ -196,9 +196,16 @@ export function planMainStreet(world, line) {
   const all = [...row, { id: anchor.id, along: along0, aw }].sort((p, q) => p.along - q.along);
   // The anchor joins the row too: its model skips the side that touches a neighbour.
   Object.assign(anchor, { row: line.town, axis: vertical ? 'y' : 'x', joinLo: all[0].id !== anchor.id, joinHi: all[all.length - 1].id !== anchor.id });
+  // Name slots run along the whole row, the anchor included, so every
+  // storefront on the street can carry a name.
   let slot = line.firstSlot || 1;
-  for (const e of row) {
-    const i = all.findIndex((q) => q.id === e.id);
+  for (const q of all) {
+    const e = row.find((r) => r.id === q.id);
+    if (!e) {
+      anchor.slot = MAIN_STREET.lineId(slot++);
+      continue;
+    }
+    const i = all.indexOf(q);
     e.joinLo = i > 0;
     e.joinHi = i < all.length - 1;
     e.slot = MAIN_STREET.lineId(slot++);

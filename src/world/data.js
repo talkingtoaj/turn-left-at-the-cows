@@ -358,7 +358,7 @@ export const WORLD_SOURCE = {
   // Main Street rows (#105, src/world/mainStreet.js): joined stores beside an existing shop.
   mainStreets: [
     { town: 'millbrook', road: 'millbrook_st', anchor: 'm_h3', side: 'e', count: 5, firstSlot: 1, setback: 4 },
-    { town: 'calder', road: 'rt40', anchor: 'c_feed', side: 's', count: 5, firstSlot: 6, setback: 3.5 },
+    { town: 'calder', road: 'rt40', anchor: 'c_feed', side: 's', count: 5, firstSlot: 7, setback: 3.5 },
   ],
 
   // Ambient sound/animation hooks (used later by other agents).

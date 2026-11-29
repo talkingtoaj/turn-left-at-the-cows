@@ -128,10 +128,16 @@ export function buildShop(b, base, batch, side) {
 
 // A set name goes on the sign band through the shared sign atlas
 // (batch.faces, signtext.js): the same one draw call as the road signs.
+// Brick: in the band over the windows. Boards: the false front stands proud
+// of the band and hides it, so the name goes on a board on the false front,
+// between the awning and the upstairs windows, like a painted false front.
 function paintName(batch, b, base, a, { W, F, look }, name) {
   if (!batch.faces) batch.faces = new FaceAtlas();
-  const bw = W - 0.88 - 0.3;
-  const bh = BAND - 0.3;
+  const boards = look.style !== 'brick';
+  const bw = boards ? W * 0.78 : W - 0.88 - 0.3;
+  const bh = boards ? 0.9 : BAND - 0.16;
+  const up = boards ? SH + 0.35 + bh / 2 : SH + 0.08 + (BAND - 0.16) / 2;
+  const out = boards ? F - 0.26 : F - 0.07;
   const text = name.toUpperCase();
   const ink = look.cornice;
   const board = look.sign;
@@ -142,7 +148,7 @@ function paintName(batch, b, base, a, { W, F, look }, name) {
     ctx.fillStyle = hex(ink);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'bold ' + Math.round(ph * 0.62) + 'px "Helvetica Neue", Arial, "DejaVu Sans", sans-serif';
+    ctx.font = 'bold ' + Math.round(ph * 0.78) + 'px "Helvetica Neue", Arial, "DejaVu Sans", sans-serif';
     const w = ctx.measureText(text).width;
     ctx.save();
     ctx.translate(x + pw / 2, y + ph / 2 + 2);
@@ -150,7 +156,7 @@ function paintName(batch, b, base, a, { W, F, look }, name) {
     ctx.fillText(text, 0, 0);
     ctx.restore();
   };
-  const m = objMatrix(b.x, b.y, base, a, 0, F - 0.07, SH + 0.08 + (BAND - 0.16) / 2);
+  const m = objMatrix(b.x, b.y, base, a, 0, out, up);
   batch.faces.add('store:' + text + ':' + board + ':' + ink, bw, bh, 140, draw, m);
 }
 

@@ -6,7 +6,7 @@
 //   - fronts face the street (the road is nearest on the front side) and
 //     share one front line
 //   - stores are joined: neighbours stand within half a metre
-//   - name slots are T105-store-<n>, unique, all null for now (blank bands)
+//   - name slots are T105-store-<n>, unique, each null (blank band) or a name
 //   - same world, same plan twice; ?mainstreet=off gives none
 //   - the old stuff stays: no existing building, sign, mailbox or local moved
 //
@@ -122,7 +122,7 @@ for (const id of REGION_IDS) {
     sorted.forEach((b, i) => {
       if (!!b.joinLo !== i > 0 || !!b.joinHi !== i < sorted.length - 1) bad(id, b.id + ' has wrong join flags');
     });
-    // Names: slots exist, are unique, and none is set yet.
+    // Names: slots exist, are unique, each null or text.
     const slots = mine.map((b) => b.slot);
     if (new Set(slots).size !== slots.length) bad(id, 'duplicate name slots');
     for (const s of slots) {
