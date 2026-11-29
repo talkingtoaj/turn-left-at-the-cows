@@ -10,6 +10,7 @@ import { parkedIn, parkedSolids } from '../world/parked.js';
 import { yardFenceSolids } from '../world/yards.js';
 import { dogFenceSolids } from '../world/farmDog.js';
 import { planStreetDress, streetDressSolids } from '../world/streetDress.js';
+import { roadsideSolids } from '../world/roadsideDressing.js'; // reflector posts, speed signs, mile markers (#107)
 
 const CELL = 32;
 
@@ -52,6 +53,7 @@ export class Collider {
     for (const p of parkedIn(world.regionId)) this.addSolids(parkedSolids(p)); // parked semis (#47)
     this.addSolids(dogFenceSolids(world)); // the farm dog's fence (#68)
     this.addSolids(streetDressSolids(planStreetDress(world, scenery))); // town street dressing (#106)
+    this.addSolids(roadsideSolids(world, scenery)); // roadside posts and signs (#107)
     for (const t of scenery.trees) this.addCircle({ x: t.x, y: t.y, r: TREE_HIT_R, kind: 'tree' });
     // Countryside fill: bales, haystacks, rocks and power poles.
     for (const p of world.props || []) this.addCircle({ x: p.x, y: p.y, r: p.r, kind: p.kind });
