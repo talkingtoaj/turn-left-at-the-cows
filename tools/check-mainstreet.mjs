@@ -61,7 +61,7 @@ for (const id of REGION_IDS) {
     if (line.town === 'millbrook' && mine.length < 5) bad(id, 'Millbrook needs 5 or more new stores');
     const road = W.roads.find((r) => r.id === line.road);
     if (!road) { bad(id, 'unknown road ' + line.road); continue; }
-    const row = [...mine, anchor].sort((p, q) => (p.x - q.x) + (p.y - q.y));
+    const row = [...mine, ...(anchor ? [anchor] : [])].sort((p, q) => (p.x - q.x) + (p.y - q.y));
     const others = W.buildings.filter((b) => !mine.includes(b));
 
     for (const b of mine) {

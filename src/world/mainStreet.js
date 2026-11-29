@@ -143,8 +143,11 @@ const pick = (list, id, salt) => list[hashString(id + salt) % list.length];
 // building entries, ordered along the street (low coordinate first).
 export function planMainStreet(world, line) {
   if (!enabled) return [];
-  const anchor = (world.buildings || []).find((b) => b.id === line.anchor);
-  if (!anchor) throw new Error('mainStreet ' + line.town + ': no anchor ' + line.anchor);
+  // Either an existing shop (anchor) that joins the row, or no anchor: a start
+  // point (line.start, a coordinate along the street) the row grows from, toward
+  // line.grow ('lo' = toward lower x or y, 'hi' = higher, default both).
+  const anchor = line.anchor ? (world.buildings || []).find((b) => b.id === line.anchor) : { id: null, x: line.start, y: line.start, w: 0, h: 0 };
+  if (!anchor || (line.anchor === undefined && line.start === undefined)) throw new Error('mainStreet ' + line.town + ': no anchor ' + line.anchor);
   const side = line.side; // which side of the street the row stands on: 'e' | 'w' | 's' | 'n'
   const vertical = side === 'e' || side === 'w'; // street runs north-south
   const dir = side === 'e' || side === 's' ? 1 : -1; // from the street toward the stores
@@ -153,7 +156,7 @@ export function planMainStreet(world, line) {
   const along0 = vertical ? anchor.y : anchor.x;
   const road = world.roads.find((r) => r.id === line.road);
   let front = (vertical ? anchor.x : anchor.y) - dir * (ad / 2); // the shared front line
-  if (line.setback !== undefined) {
+  if (line.setback !== undefined && line.anchor) {
     // Main Street: the front line stands `setback` metres from the pavement edge,
     // measured at the anchor, and the anchor moves up to it (its width and depth stay).
     front = roadAt(road.points, vertical, along0) + dir * (road.width / 2 + line.setback);
@@ -166,9 +169,10 @@ export function planMainStreet(world, line) {
   }
   const base = world.buildings.slice();
   const placed = [];
+  if (!line.anchor) front = roadAt(road.points, vertical, along0) + dir * (road.width / 2 + line.setback);
   const edges = { lo: along0 - aw / 2, hi: along0 + aw / 2 };
   const made = { lo: [], hi: [] };
-  const open = { lo: true, hi: true };
+  const open = { lo: line.grow !== 'hi', hi: line.grow !== 'lo' };
   let n = 0;
   let turn = 0;
   while (n < line.count && (open.lo || open.hi)) {
@@ -193,9 +197,9 @@ export function planMainStreet(world, line) {
   }
   // Order low to high along the street, number the name slots, mark joins.
   const row = [...made.lo, ...made.hi].sort((p, q) => p.along - q.along);
-  const all = [...row, { id: anchor.id, along: along0, aw }].sort((p, q) => p.along - q.along);
+  const all = [...row, ...(line.anchor ? [{ id: anchor.id, along: along0, aw }] : [])].sort((p, q) => p.along - q.along);
   // The anchor joins the row too: its model skips the side that touches a neighbour.
-  Object.assign(anchor, { row: line.town, axis: vertical ? 'y' : 'x', joinLo: all[0].id !== anchor.id, joinHi: all[all.length - 1].id !== anchor.id });
+  if (line.anchor) Object.assign(anchor, { row: line.town, axis: vertical ? 'y' : 'x', joinLo: all[0].id !== anchor.id, joinHi: all[all.length - 1].id !== anchor.id });
   // Name slots run along the whole row, the anchor included, so every
   // storefront on the street can carry a name.
   let slot = line.firstSlot || 1;

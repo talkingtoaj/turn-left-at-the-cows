@@ -404,9 +404,9 @@ const VIEWS = [
   { name: 'shop_c_close', car: { x: 4740, y: 1166, heading: 90 }, cam: [4812, 2.0, 1160], look: [4830, 3.0, 1180] },
   { name: 'shop_c_front', car: { x: 4740, y: 1166, heading: 90 }, cam: [4835, 2.2, 1160], look: [4835, 3.6, 1180] },
   { name: 'shop_c_road', car: { x: 4740, y: 1166, heading: 90 }, cam: [4740, 1.4, 1166], look: [4830, 3, 1182] },
-  { name: 'shop_b_close', car: { x: 1860, y: 1603, heading: 270 }, cam: [1781, 2.0, 1590], look: [1766, 3.0, 1574] },
-  { name: 'shop_b_front', car: { x: 1860, y: 1603, heading: 270 }, cam: [1765, 2.2, 1595], look: [1765, 3.6, 1574] },
-  { name: 'shop_b_road', car: { x: 1860, y: 1603, heading: 270 }, cam: [1860, 1.4, 1603], look: [1765, 3, 1570] },
+  { name: 'shop_b_close', car: { x: 1740, y: 1603, heading: 270 }, cam: [1692, 2.0, 1607], look: [1664, 3.0, 1587] },
+  { name: 'shop_b_front', car: { x: 1740, y: 1603, heading: 270 }, cam: [1650, 2.2, 1609], look: [1650, 3.6, 1586] },
+  { name: 'shop_b_road', car: { x: 1800, y: 1603, heading: 270 }, cam: [1735, 1.4, 1604], look: [1650, 3, 1588] },
   // Yards (#85): worn paths, banks, hollows and a fence on one side, per
   // lot (src/world/yards.js): 3/4 on the path, straight on to the fence (or
   // a bank), and from the road. Millbrook shop, Ashford gas, St. Anne's,

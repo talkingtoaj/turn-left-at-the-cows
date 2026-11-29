@@ -19,7 +19,10 @@ export const STORE_NAMES = {
   'T105-store-10': 'CALDER LOCKER', // T105-calder-2
   'T105-store-11': null, // c_feed, the feed store: no name line
   'T105-store-12': 'V.F.W. POST 4317', // T105-calder-4
-  'T105-store-13': null,
-  'T105-store-14': null,
-  'T105-store-15': null,
+  // Brandt, Route 40, west to east
+  'T105-store-13': 'OLSEN IMPLEMENT', // T105-brandt-1
+  'T105-store-14': 'AMES TV & APPLIANCE', // T105-brandt-2
+  'T105-store-15': 'LINDGREN BAKERY', // T105-brandt-3
+  'T105-store-16': "PIKE'S TAVERN", // T105-brandt-4
+  'T105-store-17': 'COUNTY ABSTRACT & TITLE', // T105-brandt-5
 };
