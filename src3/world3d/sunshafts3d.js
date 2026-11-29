@@ -24,9 +24,9 @@ export const SHAFT = {
   WRAP: 600, // m: pattern repeat around the camera
   TOP: 170, // m above the ground the beams start (cloud height)
   BELOW: 25, // m the beam runs under the camera's ground, fading out
-  HALF_TOP: 6, // m, half width at the cloud
-  HALF_GROUND: 15, // m, half width at the ground
-  ALPHA: 0.3, // peak added light: kept low so the grade and rainbow survive
+  HALF_TOP: 10, // m, half width at the cloud (wide, so a beam doesn't read as a spotlight)
+  HALF_GROUND: 20, // m, half width at the ground
+  ALPHA: 0.26, // peak added light: kept low so the grade and rainbow survive (owner: a little softer, 29 Nov)
   COLOR: [1.0, 0.88, 0.6],
 };
 
@@ -80,12 +80,12 @@ varying float vAcross;
 varying float vDist;
 varying float vSunny;
 void main() {
-  float across = 1.0 - smoothstep(0.15, 1.0, abs(vAcross));
+  float across = 1.0 - smoothstep(0.0, 1.0, abs(vAcross)); // soft all the way in: no bright core
   float top = smoothstep(0.0, 0.18, vAlong);
   float bottom = 1.0 - smoothstep(1.0 - uBelowShare * 2.2, 1.0, vAlong);
   float near = smoothstep(18.0, 70.0, vDist);
   float far = 1.0 - smoothstep(190.0, 300.0, vDist);
-  float a = across * across * top * bottom * near * far * vSunny * uStrength * uFace * uAlpha;
+  float a = across * top * bottom * near * far * vSunny * uStrength * uFace * uAlpha;
   if (a < 0.002) discard;
   // Added straight onto the screen (as the rainbow does): small values stay small.
   gl_FragColor = vec4(uColor * a, 1.0);
