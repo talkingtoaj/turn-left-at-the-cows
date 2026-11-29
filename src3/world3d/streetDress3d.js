@@ -15,6 +15,8 @@ import { Batcher } from './batch.js';
 import { box, cyl, strut } from './shapes.js';
 import { DEG } from '../../src/drive/geom.js';
 import { planStreetDress, STREET, flasherOn } from '../../src/world/streetDress.js';
+import { PAVED_LIFT } from './ground.js';
+import { createTraffic3D } from './traffic3d.js';
 
 const CONCRETE = 0xbab6ab;
 const CURB = 0xa29e94;
@@ -28,6 +30,11 @@ const LENS_ON = 0xffd83a;
 const LENS_OFF = 0x4f4012;
 
 const I = new THREE.Matrix4();
+const STRIP_LIFT = PAVED_LIFT + 0.01;
+// Parked cars use the traffic bodies (traffic3d.js: lofted, and the fine
+// body up close). The traffic type comes from the id's number (carkit.js
+// TYPE_OF), so each kind gets an id on one of its slots.
+const SLOT = { sedan: 0, wagon: 1, pickup: 2 };
 
 // One sidewalk run: a flat top slab a curb high, its road-side face and its far face.
 function walkGeometry(walk, terrain, flat = false) {
@@ -45,7 +52,9 @@ function walkGeometry(walk, terrain, flat = false) {
   const P = walk.pts;
   const rows = P.map((p) => {
     const g = terrain.heightAt(p.x, p.y);
-    const top = g + (flat ? 0.03 : STREET.curbH);
+    // The strip sits just above the road's gravel shoulder (SHOULDER_LIFT):
+    // below it, the two fought for the same pixels further off.
+    const top = g + (flat ? STRIP_LIFT : STREET.curbH);
     const ox = p.x + p.nx * p.w;
     const oy = p.y + p.ny * p.w;
     return { ix: p.x, iy: p.y, ox, oy, top, g, go: terrain.heightAt(ox, oy) };
@@ -67,9 +76,7 @@ function walkGeometry(walk, terrain, flat = false) {
 }
 
 function partsLibrary() {
-  const wheel = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 10).rotateZ(Math.PI / 2).translate(0, 0.34, 0);
   return {
-    wheel,
     // streetlight
     pole: cyl(0.12, STREET.lightH, 8, 0.08),
     foot: cyl(0.17, 0.5, 8, 0.12),
@@ -90,47 +97,7 @@ function partsLibrary() {
   };
 }
 
-function addCar(batch, L, terrain, car) {
-  const { x, y, heading: a } = car;
-  const g = terrain.groundRange({ rect: { x, y, w: STREET.carW, h: STREET.carLen, angle: a } });
-  const base = (g.min + g.max) / 2;
-  const P = (geo, lx, ly, up, color, opts = {}) => batch.place(geo, x, y, base, a, lx, ly, up, color, { share: true, ...opts });
-  const PAINT = car.color;
-  for (const [lx, ly] of [[-0.84, -1.4], [0.84, -1.4], [-0.84, 1.4], [0.84, 1.4]]) P(L.wheel, lx, ly, 0, 0x1c1c1c);
-  const lampBox = box(0.3, 0.14, 0.05);
-  const bumper = box(1.9, 0.14, 0.14);
-  if (car.kind === 'pickup') {
-    // Front is local -y. Hood, cab, and an open bed behind.
-    P(box(1.84, 0.5, 1.5), 0, -1.45, 0.34, PAINT); // hood and fenders
-    P(box(1.8, 0.62, 1.4), 0, -0.1, 0.34, PAINT); // cab base
-    P(box(1.7, 0.52, 1.15), 0, 0.0, 0.96, PAINT); // cab roof block
-    P(box(1.74, 0.34, 1.0), 0, -0.02, 1.0, GLASS, { cast: false });
-    P(box(1.84, 0.1, 1.95), 0, 1.45, 0.4, PAINT); // bed floor
-    for (const s of [-1, 1]) P(box(0.08, 0.42, 1.95), s * 0.9, 1.45, 0.45, PAINT);
-    P(box(1.84, 0.42, 0.08), 0, 2.38, 0.45, PAINT);
-    P(box(1.84, 0.42, 0.08), 0, 0.5, 0.45, PAINT);
-    P(bumper, 0, -2.3, 0.3, 0xc4c4c0);
-    P(bumper, 0, 2.4, 0.3, 0xc4c4c0);
-  } else if (car.kind === 'wagon') {
-    P(box(1.8, 0.62, 4.6), 0, 0, 0.3, PAINT);
-    P(box(1.7, 0.55, 3.3), 0, 0.5, 0.92, PAINT);
-    P(box(1.74, 0.36, 3.0), 0, 0.5, 0.98, GLASS, { cast: false });
-    P(box(1.5, 0.06, 3.1), 0, 0.5, 1.47, PAINT);
-    P(bumper, 0, -2.3, 0.35, 0xc4c4c0);
-    P(bumper, 0, 2.3, 0.35, 0xc4c4c0);
-  } else {
-    P(box(1.8, 0.58, 4.6), 0, 0, 0.3, PAINT);
-    P(box(1.66, 0.5, 2.3), 0, 0.2, 0.9, PAINT);
-    P(box(1.7, 0.34, 2.0), 0, 0.2, 0.94, GLASS, { cast: false });
-    P(box(1.5, 0.06, 2.3), 0, 0.2, 1.38, PAINT);
-    P(bumper, 0, -2.3, 0.35, 0xc4c4c0);
-    P(bumper, 0, 2.3, 0.35, 0xc4c4c0);
-  }
-  for (const s of [-1, 1]) P(lampBox, s * 0.6, -2.31, 0.62, 0xfff3d0, { cast: false });
-  for (const s of [-1, 1]) P(lampBox, s * 0.6, 2.3, 0.6, 0x9a2a26, { cast: false });
-}
-
-export function createStreetDress3D(scene, { world, scenery, terrain }) {
+export function createStreetDress3D(scene, { world, scenery, terrain, surfaceAt, env = null }) {
   const plan = planStreetDress(world, scenery);
   const batch = new Batcher();
   const L = partsLibrary();
@@ -209,8 +176,8 @@ export function createStreetDress3D(scene, { world, scenery, terrain }) {
     }
   }
 
-  // Parked cars cast a shadow: they are the biggest things on the street.
-  for (const c of plan.cars) addCar(batch, L, terrain, c);
+  // Parked cars: standing traffic, drawn by the traffic bodies.
+  const cars = plan.cars.map((c, i) => ({ id: `park${i * 10 + SLOT[c.kind]}`, x: c.x, y: c.y, heading: c.heading, color: c.color, speed: 0, lift: c.strip ? STRIP_LIFT : 0 }));
 
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
   const group = batch.build({ lambert: mat });
@@ -223,11 +190,15 @@ export function createStreetDress3D(scene, { world, scenery, terrain }) {
     group.add(m);
   }
   scene.add(group);
+  const traffic = cars.length ? createTraffic3D(group, { env, max: cars.length }) : null;
+  const ground = surfaceAt || ((x, y) => terrain.heightAt(x, y));
+  const nearAll = () => true;
   let on = null;
   return {
     group,
     plan,
-    update(t) {
+    update(t, focus) {
+      if (traffic && focus) traffic.update(cars, focus, ground, nearAll);
       if (!lensMat) return;
       const now = flasherOn(t);
       if (now === on) return;

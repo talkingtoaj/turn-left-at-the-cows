@@ -36,7 +36,7 @@ export const PROPS_FENWICK = {
         },
       },
     },
-    // Rusted car in the weeds on the west side of Creek Road.
-    { id: 'fen_junk_car', kind: 'junk_car', x: 606.6, y: 1949, heading: 20, r: 2.2 },
+    // Weeds round the rusted car on the west side of Creek Road (the car is fen_junk_car_body in parked.js).
+    { id: 'fen_junk_car', kind: 'junk_car', x: 606.6, y: 1949, heading: 20 }, // no r: the car (parked.js) is the solid
   ],
 };

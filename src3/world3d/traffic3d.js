@@ -449,7 +449,7 @@ const DIRT_HOOKS = new Set();
 const KIT_HOOKS = new Set();
 export function createTraffic3D(parent, opts = {}) {
   const mat = makeMaterial(opts.env || null);
-  const make = (geo, material = mat, max = MAX) => {
+  const make = (geo, material = mat, max = opts.max || MAX) => {
     const mesh = new THREE.InstancedMesh(geo, material, max);
     mesh.count = 0;
     mesh.frustumCulled = false;
@@ -574,7 +574,7 @@ export function createTraffic3D(parent, opts = {}) {
         const hb = surfaceAt(c.x - sx * 1.4, c.y - sy * 1.4);
         e.set(Math.atan2(hf - hb, 2.8), -h, 0);
         q.setFromEuler(e);
-        p.set(c.x, (hf + hb) / 2, c.y);
+        p.set(c.x, (hf + hb) / 2 + (c.lift || 0), c.y); // lift: parked cars on a raised strip (streetDress3d.js)
         m.compose(p, q, one);
         if (fade < 1 && !put(mesh, c, type, fade)) continue;
         if (fade > 0) put(fineMesh(type), c, type, fade);

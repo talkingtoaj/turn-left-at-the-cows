@@ -56,6 +56,7 @@ export const STREET = {
   lightArm: 2.4, // the arm over the road
   lightH: 7.6, // pole height
   junctionClear: 11, // nothing but sidewalk this close to a junction center
+  cornerGap: 12, // two streets' sidewalk ends closer than this at a junction get joined round the corner
   carW: 1.9,
   carLen: 4.7,
   carSlot: 3.1, // along the street between nose-in spots
@@ -241,21 +242,25 @@ function planTown(plan, town, ob) {
           const nx = -p.dy * side;
           const ny = p.dx * side;
           const inRow = rowFront(ob, p, nx, ny, rd.width / 2, town.id); // a Main Street row stands here: strip, then the sidewalk behind it
-          const d0 = rd.width / 2 + S.curbGap + (inRow ? S.stripW : 0);
+          // The strip runs right up to the corner (cars keep off the junction,
+          // parkAlong). Where it can't, the sidewalk comes out to the curb
+          // instead, so there is never a bare gap between the two.
+          let strip = false;
+          if (inRow) {
+            const e0 = rd.width / 2 + 0.05;
+            strip = [e0 + 0.1, e0 + S.stripW / 2, e0 + S.stripW - 0.15].every((o) => clear(ob, p.x + nx * o, p.y + ny * o, 0.3, { skipRoad: rd }));
+          }
+          const widen = inRow && !strip ? S.stripW : 0;
+          const d0 = rd.width / 2 + S.curbGap + (inRow ? S.stripW : 0) - widen;
           const sx = p.x + nx * d0;
           const sy = p.y + ny * d0;
           let w = 0;
           if (dist(p.x, p.y) <= R * S.walkR && (dist(p.x, p.y) <= R * S.coreR || hasFront(ob, sx, sy, nx, ny))) {
-            for (const tryW of [S.walkW, 1.3]) {
+            for (const tryW of [S.walkW + widen, S.walkW, 1.3]) {
               const pts = [d0 + 0.1, d0 + tryW / 2, d0 + tryW + 0.1];
               // Clear of everything, and not over this street's own bend or fork either.
               if (pts.every((o) => clear(ob, p.x + nx * o, p.y + ny * o, 0.35, { skipRoad: rd }) && distToPolyline(p.x + nx * o, p.y + ny * o, rd.points) > rd.width / 2 + 0.05)) { w = tryW; break; }
             }
-          }
-          let strip = false;
-          if (inRow) {
-            const e0 = rd.width / 2 + 0.05;
-            strip = !nearJunction(ob, p.x, p.y, S.junctionClear) && [e0 + 0.1, e0 + S.stripW / 2, e0 + S.stripW - 0.15].every((o) => clear(ob, p.x + nx * o, p.y + ny * o, 0.3, { skipRoad: rd }));
           }
           steps.push({ s, x: sx, y: sy, nx, ny, w, rx: p.x, ry: p.y, tx: p.dx, ty: p.dy, row: inRow, strip });
         }
@@ -277,6 +282,7 @@ function planTown(plan, town, ob) {
         stripsAlong(plan, town, rd, side, steps, ob, dist, R, isTown);
       }
     }
+    joinCorners(plan, town, ob);
     flasherAt(plan, town, ob);
   }
 
@@ -320,6 +326,48 @@ function planTown(plan, town, ob) {
       const h = hashString(id);
       plan.cars.push({ id, town: town.id, kind: CAR_KINDS[h % CAR_KINDS.length], x: p.x, y: p.y, heading: carHeading, color: CAR_COLORS[(h >>> 8) % CAR_COLORS.length] });
     }
+  }
+}
+
+// Corners: where two streets' sidewalks stop short of each other at a
+// junction, a piece joins their ends with a cut corner, so the sidewalk turns
+// the corner instead of leaving a bare gap. Nearest pairs first; each end is
+// used once, and the piece must keep off every road.
+function joinCorners(plan, town, ob) {
+  const S = STREET;
+  const ends = [];
+  for (const w of plan.walks) {
+    if (w.town !== town.id) continue;
+    ends.push({ w, p: w.pts[0] }, { w, p: w.pts[w.pts.length - 1] });
+  }
+  const pairs = [];
+  for (let i = 0; i < ends.length; i++) {
+    for (let j = i + 1; j < ends.length; j++) {
+      const a = ends[i].p;
+      const b = ends[j].p;
+      if (ends[i].w.roadId === ends[j].w.roadId) continue;
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < S.cornerGap && nearJunction(ob, (a.x + b.x) / 2, (a.y + b.y) / 2, 25)) pairs.push({ i, j, d });
+    }
+  }
+  pairs.sort((u, v) => u.d - v.d);
+  const used = new Set();
+  let k = 0;
+  for (const { i, j } of pairs) {
+    if (used.has(i) || used.has(j)) continue;
+    const a = ends[i].p;
+    const b = ends[j].p;
+    const ok = [0.25, 0.5, 0.75].every((t) => {
+      const ix = a.x + (b.x - a.x) * t;
+      const iy = a.y + (b.y - a.y) * t;
+      const ox = a.x + a.nx * a.w + (b.x + b.nx * b.w - a.x - a.nx * a.w) * t;
+      const oy = a.y + a.ny * a.w + (b.y + b.ny * b.w - a.y - a.ny * a.w) * t;
+      return clear(ob, ix, iy, 0.05) && clear(ob, (ix + ox) / 2, (iy + oy) / 2, 0.3);
+    });
+    if (!ok) continue;
+    used.add(i);
+    used.add(j);
+    plan.walks.push({ id: `corner_${town.id}_${k++}`, town: town.id, roadId: ends[i].w.roadId, side: 0, corner: true, pts: [a, b] });
   }
 }
 
@@ -369,7 +417,7 @@ function parkAlong(plan, town, rd, side, run, id, ob, dist, R, isTown) {
     const y = st.ry + st.ny * o;
     const h = headingOf(st.tx * side, st.ty * side);
     const cid = `${id}_car${k++}`;
-    const ok = stripCarClear(ob, x, y, h, rd) && !plan.cars.some((c) => Math.hypot(c.x - x, c.y - y) < S.carLen + 0.3);
+    const ok = !nearJunction(ob, x, y, S.junctionClear) && stripCarClear(ob, x, y, h, rd) && !plan.cars.some((c) => Math.hypot(c.x - x, c.y - y) < S.carLen + 0.3);
     mine.push({ cid, x, y, h, ok, d: dist(x, y) });
   }
   void heading;

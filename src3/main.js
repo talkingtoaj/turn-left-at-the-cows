@@ -252,7 +252,7 @@ async function buildRegion(id, title, quiet = false, mission = 0) {
     });
     createStopSigns3D(scene, amb.stopSigns, world3d.terrain);
     createParked3D(scene, { list: parkedIn(id), terrain: world3d.terrain, env: look ? look.carEnv() : null }); // parked semis (#47)
-    streetDress = createStreetDress3D(scene, { world: WORLD, scenery, terrain: world3d.terrain }); // #106
+    streetDress = createStreetDress3D(scene, { world: WORLD, scenery, terrain: world3d.terrain, surfaceAt: world3d.surfaceAt, env: look ? look.carEnv() : null }); // #106
     setCloudShadowsEnabled(params.get('cloudshadows') !== 'off'); // #96
     addCloudShadowsTo(scene);
     if (look) look.afterAmbient(scene);
@@ -667,7 +667,7 @@ function frame(now) {
   if (look) look.update(state, wetness.rain, wetness.wet, Math.max(lightning ? lightning.storm : 0, wetness.gloom)); // weather drift, rain, storm (and the opening's dark cloud)
   world3d.puddles.update(wetness.puddle, wetness.rain, now / 1000, scene.fog.color);
   rain3d.update(runtime.paused ? 0 : dt, now / 1000, camera, wetness.rain, scene.fog.color, { rainbow: wetness.rainbow, sunDir: SUN_DIR });
-  if (streetDress) streetDress.update(now / 1000); // the flashing yellow light (#106)
+  if (streetDress) streetDress.update(now / 1000, rig.focus); // the flashing yellow light (#106)
   if (sunShafts) sunShafts.update(camera, SUN_DIR, { strength: shaftStrength({ w: wetness.sky, rain: wetness.rain, rainbow: wetness.rainbow }), detail: res.detail });
   world3d.update(now / 1000, dt, foot.active ? viewer : car, rig.focus, rig.shadowRadius, camera, amb);
   amb3d.wet = wetness.wet;

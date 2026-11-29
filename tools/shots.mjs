@@ -404,6 +404,11 @@ const VIEWS = [
   { name: 'shop_c_close', car: { x: 4740, y: 1166, heading: 90 }, cam: [4812, 2.0, 1160], look: [4830, 3.0, 1180] },
   { name: 'shop_c_front', car: { x: 4740, y: 1166, heading: 90 }, cam: [4835, 2.2, 1160], look: [4835, 3.6, 1180] },
   { name: 'shop_c_road', car: { x: 4740, y: 1166, heading: 90 }, cam: [4740, 1.4, 1166], look: [4830, 3, 1182] },
+  // Ashford's corner, where Highway 9 meets Creek Road: the sidewalk meets the road.
+  { name: 'ashford_corner', car: { x: 650, y: 2388, heading: 256 }, cam: [628, 3.0, 2386], look: [598, 0.3, 2402] },
+  { name: 'ashford_corner2', car: { x: 601, y: 2425, heading: 0 }, cam: [601, 2.6, 2418], look: [606, 0.3, 2402] },
+  // The rusted car in the weeds west of Creek Road (parked.js junk_sedan).
+  { name: 'junk_car', car: { x: 615, y: 1930, heading: 180 }, cam: [601, 1.8, 1941], look: [606.6, 0.6, 1949] },
   { name: 'shop_b_close', car: { x: 1740, y: 1603, heading: 270 }, cam: [1692, 2.0, 1607], look: [1664, 3.0, 1587] },
   { name: 'shop_b_front', car: { x: 1740, y: 1603, heading: 270 }, cam: [1650, 2.2, 1609], look: [1650, 3.6, 1586] },
   { name: 'shop_b_road', car: { x: 1800, y: 1603, heading: 270 }, cam: [1735, 1.4, 1604], look: [1650, 3, 1588] },
