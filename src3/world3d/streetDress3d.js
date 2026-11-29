@@ -30,7 +30,9 @@ const LENS_ON = 0xffd83a;
 const LENS_OFF = 0x4f4012;
 
 const I = new THREE.Matrix4();
-const STRIP_LIFT = PAVED_LIFT + 0.01;
+// The parking strip: 6 cm over the tar. Lower, the road's tar patches and
+// crack seal (verge3d.js, up to 1.6 cm over the tar) drew over it further off.
+const STRIP_LIFT = PAVED_LIFT + 0.06;
 // The sidewalk top: a curb's height above the tar (the tar itself sits
 // PAVED_LIFT above the ground). At ground + curbH it was 2 cm over the road,
 // and further off the road drew over it.

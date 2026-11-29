@@ -23,6 +23,9 @@ export const SPLASH_CSS = `
   background: linear-gradient(#6f9fb8 0%, #a9c6d2 55%, #dfe3d6 70%); }
 .sp-paint svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 62%; }
 body[data-world="live"] .sp-paint { opacity: 0; }
+/* Shown while the game loads behind the menu (the page is slow to answer then), gone once the world is in. */
+.sp-loading { position: absolute; left: 70%; top: 30%; transform: translateX(-50%); font: 500 22px/1 "Oswald", "Arial Narrow", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #fffdf4; text-shadow: 0 1px 4px rgba(0,0,0,.55); pointer-events: none; transition: opacity .4s ease; }
+body[data-world="live"] .sp-loading, .sp-loading.sp-done { opacity: 0; }
 .sp-glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(115deg, rgba(255,255,255,0.10) 0 18%, transparent 18% 60%, rgba(255,255,255,0.05) 60% 64%, transparent 64%); }
 .sp-mirror { position: absolute; top: 0; left: 50%; width: 132px; height: 34px; margin-left: -66px; border-radius: 0 0 10px 10px;

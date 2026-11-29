@@ -260,6 +260,9 @@ export function showSplash({ version = '3d', load, preferred = null, phone = fal
   paint.innerHTML = PAINTED;
   el('div', 'sp-glare', glass);
   el('div', 'sp-mirror', glass);
+  // Loading... until the live world is in (showWorld) or loading ends without it (loaded).
+  const loading = phone ? null : el('div', 'sp-loading', glass);
+  if (loading) loading.textContent = 'Loading...';
   const sign = el('div', 'sp-sign', glass);
   el('span', 'sp-pin', sign);
   const h1 = el('h1', null, sign);
@@ -634,6 +637,10 @@ export function showSplash({ version = '3d', load, preferred = null, phone = fal
     showWorld() {
       document.body.dataset.world = 'live';
       performance.mark('world-visible');
+    },
+    // Loading is over (a still or painted backdrop, or it failed): drop Loading...
+    loaded() {
+      loading?.classList.add('sp-done');
     },
   };
   return api;

@@ -77,6 +77,7 @@ if (!touchOnly) {
     const gl = hasWebGL();
     if (!gl) {
       console.info('[menu] no WebGL: keeping the painted backdrop');
+      splash.loaded();
       return;
     }
     game()
@@ -86,8 +87,13 @@ if (!touchOnly) {
         rect: () => splash.windshieldRect(),
         onReady: () => splash.showWorld(),
       }))
+      // Live: Loading... goes when the world fades in (showWorld); a fallback in case it never does.
+      .then(() => (weak ? splash.loaded() : setTimeout(() => splash.loaded(), 8000)))
       // Sounds last, so they never slow the code and textures down.
       .then(() => prefetchSounds())
-      .catch((e) => console.warn('[menu] the game could not load behind the menu', e));
+      .catch((e) => {
+        splash.loaded();
+        console.warn('[menu] the game could not load behind the menu', e);
+      });
   }, 0));
 }

@@ -45,6 +45,7 @@ varying float vAlong;
 varying float vAcross;
 varying float vDist;
 varying float vSunny;
+varying float vEye;
 ${CLOUD_SHADE_GLSL}
 void main() {
   float side = position.x;
@@ -66,6 +67,7 @@ void main() {
   vAlong = t;
   vAcross = side;
   vDist = length(rel);
+  vEye = distance(p, cameraPosition);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 
@@ -75,17 +77,22 @@ uniform float uFace;
 uniform vec3 uColor;
 uniform float uAlpha;
 uniform float uBelowShare;
+uniform float uFar;
+varying float vEye;
 varying float vAlong;
 varying float vAcross;
 varying float vDist;
 varying float vSunny;
 void main() {
   float across = 1.0 - smoothstep(0.0, 1.0, abs(vAcross)); // soft all the way in: no bright core
-  float top = smoothstep(0.0, 0.18, vAlong);
+  float top = smoothstep(0.0, 0.35, vAlong);
+  // Fade out well before the camera's far plane, which would cut the beam off
+  // in a hard line where it runs up into the sky (owner, 29 Nov).
+  float clip = 1.0 - smoothstep(uFar * 0.55, uFar * 0.85, vEye);
   float bottom = 1.0 - smoothstep(1.0 - uBelowShare * 2.2, 1.0, vAlong);
   float near = smoothstep(18.0, 70.0, vDist);
   float far = 1.0 - smoothstep(190.0, 300.0, vDist);
-  float a = across * top * bottom * near * far * vSunny * uStrength * uFace * uAlpha;
+  float a = across * top * clip * bottom * near * far * vSunny * uStrength * uFace * uAlpha;
   if (a < 0.002) discard;
   // Added straight onto the screen (as the rainbow does): small values stay small.
   gl_FragColor = vec4(uColor * a, 1.0);
@@ -131,6 +138,7 @@ export function createSunShafts(scene, { params } = {}) {
       uColor: { value: new THREE.Vector3(...SHAFT.COLOR) },
       uAlpha: { value: SHAFT.ALPHA },
       uBelowShare: { value: SHAFT.BELOW / (SHAFT.TOP + SHAFT.BELOW) },
+      uFar: { value: 450 },
     },
     vertexShader: VERT,
     fragmentShader: FRAG,
@@ -162,6 +170,7 @@ export function createSunShafts(scene, { params } = {}) {
       u.uFace.value = facingSun(fwd.dot(sunDir));
       u.uSun.value.copy(sunDir);
       u.uGroundY.value = camera.position.y - 2;
+      u.uFar.value = camera.far;
     },
   };
 }
