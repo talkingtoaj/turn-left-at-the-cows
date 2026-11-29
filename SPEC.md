@@ -460,7 +460,7 @@ The owner wants the last days spent on moments that make a player say "oh wow", 
 - **Shipping:** the current build is submitted on 29 Nov as planned; this work goes out as an itch update before 1 Dec 13:37 PST.
 
 ### 9t. Towns that look like towns (LOCKED, 29 Nov 2026, owner after a brainstorm)
-Tickets: see the issues labelled for 9t (Main Street row, town street dressing, roadside dressing, feed mill).
+Tickets: #105 (Main Street row), #106 (town street dressing), #107 (roadside dressing), #108 (feed mill).
 Millbrook is three houses and a shop at a junction; it should read as a town. Build a town kit once, use it in Millbrook first, then in the other towns (Ashford, Calder, Brandt, and lightly in the hamlets Dunmore and Oakham), and dress the roads between towns where it fits. Ships in the itch update before 1 Dec.
 
 - **Main Street row:** a row of joined stores along a town's main street, reusing the #70 shop models (brick block, false front) in the shared batch. Millbrook gets 5 or 6 on Church Street; other towns opt in with one data line each.
