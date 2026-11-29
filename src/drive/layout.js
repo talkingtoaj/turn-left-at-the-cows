@@ -9,6 +9,7 @@ import {
 import { pickFallenTrees } from '../world/fallenTrees.js';
 import { planTreeRows, planDeadTrees } from '../world/treeRows.js';
 import { AIRFIELD, airfieldFrame } from '../world/airfield.js';
+import { drivewayPads } from '../world/driveways.js';
 
 // Gas station, in the building's local frame (w = 22, h = 14).
 export const GAS = {
@@ -131,6 +132,18 @@ export const ELEVATOR = {
   main: { lx: 0, ly: 0, w: 9, h: 9 },
   annex: { lx: 0, ly: 8.5, w: 7, h: 8 },
   H: 21,
+};
+// Millbrook feed mill (#108), in the landmark's frame (angle 0: local +ly is
+// south; the loading dock faces the road on the -ly side). Low mill, dock,
+// the tall leg house and three round bins.
+export const FEEDMILL = {
+  mill: { lx: 0, ly: 0, w: 16, h: 11 },
+  dock: { lx: -2, ly: -7.4, w: 9, h: 3.8 },
+  leg: { lx: 10.8, ly: 0, w: 5.6, h: 5.6 },
+  bins: [{ lx: -12.4, ly: -3.2, r: 2.7 }, { lx: -12.4, ly: 3.2, r: 2.7 }, { lx: -17.9, ly: 0, r: 2.7 }],
+  wallH: 6.5, // mill eaves
+  legH: 22, // leg house eaves
+  binH: 10.5, // bin walls
 };
 // Farm windpump (windmill pumping water): four splayed legs.
 export const WINDPUMP = {
@@ -312,6 +325,13 @@ export function landmarkSolids(l, world = null) {
     rects.push(segRect(pa, pb, RAILWAY.platform.w));
   } else if (l.kind === 'grain_elevator') {
     rects.push(partRect(l.x, l.y, l.angle || 0, ELEVATOR.main), partRect(l.x, l.y, l.angle || 0, ELEVATOR.annex));
+  } else if (l.kind === 'feed_mill') {
+    const a = l.angle || 0;
+    for (const p of [FEEDMILL.mill, FEEDMILL.dock, FEEDMILL.leg]) rects.push(partRect(l.x, l.y, a, p));
+    for (const b of FEEDMILL.bins) {
+      const c = localToWorld(l.x, l.y, a, b.lx, b.ly);
+      circles.push({ x: c.x, y: c.y, r: b.r });
+    }
   } else if (l.kind === 'windpump') {
     for (const [lx, ly] of WINDPUMP.legs) circles.push({ x: l.x + lx, y: l.y + ly, r: WINDPUMP.legR });
   } else if (l.kind === 'airfield') {
@@ -392,12 +412,19 @@ export function fenceSolids(world) {
 }
 
 // Yards and fields drawn on the ground. Not solid, but trees keep off them.
-// kind: 'concrete' | 'yard' | 'field' | 'gravel'
+// kind: 'concrete' | 'yard' | 'field' | 'gravel' | 'track'
+// Driveways (#103, src/world/driveways.js) are pads too, flagged drive: true.
 export function makePads(world) {
+  const pads = basePads(world);
+  return [...pads, ...drivewayPads(world, pads)];
+}
+
+// The pads without the driveways. World building (src/world/fill.js) uses these so adding drives never moves a field, prop or windbreak.
+export function basePads(world) {
   const pads = [];
   for (const b of world.buildings) {
     if (b.kind === 'gas') pads.push({ kind: 'concrete', x: b.x, y: b.y - 2, w: b.w + 12, h: b.h + 10, angle: b.angle || 0 });
-    if (b.kind === 'shop' || b.kind === 'store' || b.kind === 'diner') {
+    if ((b.kind === 'shop' || b.kind === 'store' || b.kind === 'diner') && !b.row) { // not a Main Street store (#105)
       pads.push({ kind: 'gravel', x: b.x - 4, y: b.y, w: b.w + 14, h: b.h + 8, angle: b.angle || 0 });
     }
   }
@@ -544,7 +571,9 @@ export function farEdge(world, poly) {
 export function generateScenery(world) {
   const rng = makeRng(world.seed);
   const pads = makePads(world);
-  const reject = makeTreeRejector(world, pads);
+  // Trees dodge the drives after the fact (see the end), not while they are
+  // placed: a drive that rejected a candidate would shift every tree after it.
+  const reject = makeTreeRejector(world, pads.filter((p) => !p.drive));
   const trees = [];
 
   // Keep trees from overlapping each other using a coarse grid.
@@ -707,5 +736,24 @@ export function generateScenery(world) {
     addTreeToGrid(t);
   }
 
+  // Trees on a drive step aside (same trees, same order: the traffic and the
+  // hazards read the list, and a shorter one would shift their random streams).
+  for (const p of pads) {
+    if (!p.drive) continue;
+    const a = ((p.angle || 0) * Math.PI) / 180;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    for (const t of standing) {
+      if (Math.abs(t.x - p.x) > p.w + p.h || Math.abs(t.y - p.y) > p.w + p.h || !circleHitsRect(t.x, t.y, 5, p)) continue;
+      const dx = t.x - p.x;
+      const dy = t.y - p.y;
+      const lx = dx * c + dy * s;
+      const ly = -dx * s + dy * c;
+      const side = lx < 0 ? -1 : 1;
+      const nx = side * (p.w / 2 + 5.5);
+      t.x = p.x + nx * c - ly * s;
+      t.y = p.y + nx * s + ly * c;
+    }
+  }
   return { trees: standing, pads, bushes, fallen };
 }

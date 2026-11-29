@@ -267,6 +267,8 @@ export const WORLD_SOURCE = {
     },
     // The old co-op elevator at the bottom of Ashford, empty since the railway closed.
     { id: 'ashford_elevator', kind: 'grain_elevator', name: 'Ashford grain elevator', x: 660, y: 2592, angle: 90, clearR: 18, printed: false },
+    // Millbrook's feed mill (#108): a wooden elevator leg and bins by Creek Road where it enters town. Open it with the kind 'feed_mill'; no topic yet. It stood in 1987, so it is not a shift.
+    { id: 'millbrook_feedmill', kind: 'feed_mill', name: 'Millbrook feed mill', x: 2090, y: 752, angle: 0, clearR: 24, printed: false },
     // Windpumps at the farms: tall, easy to take a bearing on.
     { id: 'wp_hartley', kind: 'windpump', name: 'Hartley windmill', x: 2747, y: 452, clearR: 6, printed: false },
     { id: 'wp_pruitt', kind: 'windpump', name: 'Pruitt windmill', x: 2900, y: 1064, clearR: 6, printed: false },
@@ -352,6 +354,12 @@ export const WORLD_SOURCE = {
 
   // People the player can talk to (within ~25 m, press E). See npcs.js.
   locals: NPCS,
+
+  // Main Street rows (#105, src/world/mainStreet.js): joined stores beside an existing shop.
+  mainStreets: [
+    { town: 'millbrook', road: 'millbrook_st', anchor: 'm_h3', side: 'e', count: 5, setback: 6.5 },
+    { town: 'calder', road: 'rt40', anchor: 'c_feed', side: 's', count: 5, setback: 6.5, follow: true },
+  ],
 
   // Ambient sound/animation hooks (used later by other agents).
   ambient: {

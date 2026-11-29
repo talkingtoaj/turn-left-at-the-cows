@@ -298,7 +298,7 @@ Source: `docs/reviews/2026-11-14-critic-round-2-whimsy.md`, the owner's 1 to 5 r
 **Setting and story**
 - **Present day: July 1992.** Darlene's 1987 map is five years out of date. Real 1992 news (Olympics, Perot, line dancing) is fair game for the radio.
 - **The player is the relief carrier,** covering Darlene's rural mail route in their own car while her wrist heals. Missions are favours for people on the route.
-- **Intro card,** shown once after Start and before mission 1's card, on a note in Darlene's style, readable again from Help. The owner's text: "Darlene asked if you can cover her shift, but she only had a map for you five years out of date. 'This'll help,' she claimed, 'but the county's shifted since then. If you get lost, just ask a local. They'll know the way.'"
+- **Intro card,** shown once after Start and before mission 1's card, on a note in Darlene's style, readable again from Help. Since 28 Nov 2026 it opens on the start screen, before the key turns, and is in Darlene's own voice (she signs it; owner approved): "Thanks for covering my shift. Sorry, the only map I have is five years out of date. It'll help, but the county's shifted since then. If you get lost, just ask a local. They'll know the way."
 - **Names.** Region 1 is Fenwick County, region 2 is Harlan County, Ashford is a town. The splash map title "ASHFORD COUNTY" becomes **"RURAL ROUTE 3 · ASHFORD"** (supersedes the world name in 9l).
 - **Theme (Game Off, SHIFT).** Main angle: the maps are out of date. Second: you're covering a shift. Splash map: a printer's stamp "CORRECT AS OF 1987" with Darlene's pencilled "ha." beside it. Tagline: see 9p (the cow tagline and subline are dropped).
 
@@ -440,3 +440,32 @@ The owner rated every open idea 1 to 5 (ratings in the artifact https://claude.a
 - **Tree rows:** rows on both sides of some stretches, like old farm lanes, mostly dirt roads near farms, none in town.
 - **The 6x6:** only the Hartley one stays parked; Okafor's goes. The 25% driving roll stays.
 - Main street is the biggest job and runs in its own worktree so it holds up nothing else.
+
+### 9s. "Oh wow" moments for the first 10 minutes (LOCKED, 28 Nov 2026, two brainstorm rounds)
+Tickets: #90 to #98.
+The owner wants the last days spent on moments that make a player say "oh wow", weighted to what they meet in the first 10 minutes of mission 1. Ranked by wow, by how sure a player sees it early, and by how little work it takes. Build in this order; if time runs out, the top of the list is what ships.
+
+1. **Crop duster over Highway 9.** A low crop-spraying plane (the mission 3 plane model) dives over a field beside Highway 9 early in mission 1, sprays a mist trail, pulls up and banks round at the end of the field, and crosses the highway low. Engine with a pitch drop as it passes. Timed for just after the opening rain clears.
+2. **Turn the key to start.** On mission 1, Play or Continue turns the ignition key by itself (it is not clickable): engine crank, the dash wakes (needles sweep up and back, lamps light and go out, the radio lamp glows), then the camera pulls back out through the windshield and down into the chase view. Every other mission starts straight away (#98).
+3 to 6. **The map screen** (one lane, `src3/map/map.js`): the map **unfolds** from the passenger seat along its fold lines with a paper sound and folds away on close; a **simpler toolbar** (Pencil, Eraser, Text, one road button cycling thin / dashed / thick, three ink dots, one Stamps button opening a drawer of the stamps, Undo, Clear tucked away); a **real pencil** (pencil-tip cursor, soft scratch sound while drawing, graphite strokes); **rain on the map** (damp spots land while it's open in rain and dry slowly).
+7. **Locals point the way.** While a local gives directions they raise an arm and point the way they mean, right or wrong. No new lines.
+8. **Animated win screen.** A pencil traces the 1992 county over the player's map, each shift is circled one by one with a tick if seen, and the count rolls up.
+9. **Showpiece gate, then a road crew.** Showpieces (heavy optional scenery) appear only when the frame rate has room: decided while still out of sight, never popping in or out in view, using the resolution scaler (`src3/resscale.js`); `?showpieces=on|off`. First showpiece: a road crew with an excavator clearing a ditch along the mission 1 route after the storm, with a dump truck and a worker who waves. Not at the washed-out bridge (it would give that trap away).
+10. **Cloud shadows** sliding over the fields.
+
+- **Added 28 Nov (owner):** birds lifting off fields and power lines as you pass (#97). The key start reworked (#98): a real ignition switch with a key and a swinging keychain, not clickable; Play or Continue on mission 1 turns it by itself (OFF, ACC, ON, START), then the crank, dash wake and fly-out; every other mission starts straight away.
+- **Round 3 (owner, 28 Nov):** a hot-air balloon far off over mission 2's ridge road (#101; first over mission 1, moved by the owner 29 Nov); sun shafts through the breaking cloud in mission 1's opening (#102); more fences and driveways up to properties like Gus's store and the diner (#103). Not building: the start screen coming alive, Darlene's note in the visor. Tire spray on wet roads was already in the game (`src3/world3d/rain3d.js`).
+- **Later if time:** nothing left; Round 3 took what it wanted. **After the jam:** irrigation sprinkler, combine, in-car view (9o's "no in-car view" stands), Ray's joy flight.
+- **Every ticket** sits behind a URL flag so a shaky one can be switched off, brings before and after shots, and keeps 60 FPS on built-in graphics (`docs/agents/frame-rate.md`). New spoken or written lines go through the review rule.
+- **Shipping:** the current build is submitted on 29 Nov as planned; this work goes out as an itch update before 1 Dec 13:37 PST.
+
+### 9t. Towns that look like towns (LOCKED, 29 Nov 2026, owner after a brainstorm)
+Tickets: #105 (Main Street row), #106 (town street dressing), #107 (roadside dressing), #108 (feed mill).
+Millbrook is three houses and a shop at a junction; it should read as a town. Build a town kit once, use it in Millbrook first, then in the other towns (Ashford, Calder, Brandt, and lightly in the hamlets Dunmore and Oakham), and dress the roads between towns where it fits. Ships in the itch update before 1 Dec.
+
+- **Main Street row:** a row of joined stores along a town's main street, reusing the #70 shop models (brick block, false front) in the shared batch. Millbrook gets 5 or 6 on Church Street; other towns opt in with one data line each.
+- **Store names:** painted on the sign bands, through line review (CLAUDE.md). Until a name is approved its band stays blank.
+- **Town street dressing:** sidewalks and curbs, streetlights, a flashing yellow light at the main junction, benches, a newspaper box, a blue mailbox, pickups parked nose-in at the stores. Dense at the center, thinning out at the town's edge. Every town, instanced or batched.
+- **Roadside dressing between towns:** lighter: reflector posts at bends and bridge ends, speed limit signs at town edges (plain signs, no review), and other roadside things a 1992 county road has. Nothing in a field, a drive or a way past a fallen tree.
+- **Millbrook's feed mill:** a wooden feed mill with a tall elevator leg and bins by the creek on Millbrook's edge, so the town shows from far off. Not a water tower: Fenwick has one, and locals say "the water tower". It was there in 1987, so it is not a shift. No topic for now: locals already say "the mill" for the old mill ruin, so a label for it needs line review and must not be "the mill".
+- **Every ticket:** a `?flag=off` switch, before and after shots, a Millbrook view added to `check:budget`, and `check:budget` inside its limits.

@@ -36,6 +36,8 @@ const VIEWS = {
   default: [
     // Towns and their busiest buildings.
     'church_close', 'church_road', 'gas_a_close', 'gas_a_wide', 'elev_a_close', 'shop_m_close', 'shop_c_close', 'porch_p_close',
+    // Millbrook as a town (SPEC 9t).
+    'millbrook_street', 'millbrook_church_st',
     // Farms.
     'hartley_wide', 'hartley_pasture', 'cows_herd', 'barnsilo_close', 'parked6x6_hartley_yard',
     // Open road.

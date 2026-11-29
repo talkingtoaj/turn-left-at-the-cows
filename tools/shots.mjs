@@ -398,15 +398,20 @@ const VIEWS = [
   // store (br_store, front south onto the highway) needs
   // SHOTS_QUERY='opening=off&spot=brandt'. Close 3/4, straight on, and from
   // the road driving into town.
-  { name: 'shop_m_close', car: { x: 2302, y: 680, heading: 0 }, cam: [2318, 2.0, 586], look: [2333, 3.0, 601] },
-  { name: 'shop_m_front', car: { x: 2302, y: 680, heading: 0 }, cam: [2311, 2.2, 600], look: [2332, 3.6, 600] },
-  { name: 'shop_m_road', car: { x: 2302, y: 680, heading: 0 }, cam: [2302, 1.4, 680], look: [2336, 3, 600] },
-  { name: 'shop_c_close', car: { x: 4740, y: 1166, heading: 90 }, cam: [4819, 2.0, 1182], look: [4835, 3.0, 1197] },
-  { name: 'shop_c_front', car: { x: 4740, y: 1166, heading: 90 }, cam: [4835, 2.2, 1176], look: [4835, 3.6, 1196] },
-  { name: 'shop_c_road', car: { x: 4740, y: 1166, heading: 90 }, cam: [4740, 1.4, 1166], look: [4835, 3, 1200] },
-  { name: 'shop_b_close', car: { x: 1860, y: 1603, heading: 270 }, cam: [1781, 2.0, 1590], look: [1766, 3.0, 1574] },
-  { name: 'shop_b_front', car: { x: 1860, y: 1603, heading: 270 }, cam: [1765, 2.2, 1595], look: [1765, 3.6, 1574] },
-  { name: 'shop_b_road', car: { x: 1860, y: 1603, heading: 270 }, cam: [1860, 1.4, 1603], look: [1765, 3, 1570] },
+  { name: 'shop_m_close', car: { x: 2302, y: 680, heading: 0 }, cam: [2301, 2.0, 640], look: [2310, 3.0, 603] },
+  { name: 'shop_m_front', car: { x: 2302, y: 680, heading: 0 }, cam: [2293, 2.2, 600], look: [2309, 3.6, 600] },
+  { name: 'shop_m_road', car: { x: 2302, y: 680, heading: 0 }, cam: [2302, 1.4, 680], look: [2312, 3, 600] },
+  { name: 'shop_c_close', car: { x: 4740, y: 1166, heading: 90 }, cam: [4812, 2.0, 1160], look: [4830, 3.0, 1180] },
+  { name: 'shop_c_front', car: { x: 4740, y: 1166, heading: 90 }, cam: [4835, 2.2, 1160], look: [4835, 3.6, 1180] },
+  { name: 'shop_c_road', car: { x: 4740, y: 1166, heading: 90 }, cam: [4740, 1.4, 1166], look: [4830, 3, 1182] },
+  // Ashford's corner, where Highway 9 meets Creek Road: the sidewalk meets the road.
+  { name: 'ashford_corner', car: { x: 650, y: 2388, heading: 256 }, cam: [628, 3.0, 2386], look: [598, 0.3, 2402] },
+  { name: 'ashford_corner2', car: { x: 601, y: 2425, heading: 0 }, cam: [601, 2.6, 2418], look: [606, 0.3, 2402] },
+  // The rusted car in the weeds west of Creek Road (parked.js junk_sedan).
+  { name: 'junk_car', car: { x: 615, y: 1930, heading: 180 }, cam: [601, 1.8, 1941], look: [606.6, 0.6, 1949] },
+  { name: 'shop_b_close', car: { x: 1740, y: 1603, heading: 270 }, cam: [1692, 2.0, 1607], look: [1664, 3.0, 1587] },
+  { name: 'shop_b_front', car: { x: 1740, y: 1603, heading: 270 }, cam: [1650, 2.2, 1609], look: [1650, 3.6, 1586] },
+  { name: 'shop_b_road', car: { x: 1800, y: 1603, heading: 270 }, cam: [1735, 1.4, 1604], look: [1650, 3, 1588] },
   // Yards (#85): worn paths, banks, hollows and a fence on one side, per
   // lot (src/world/yards.js): 3/4 on the path, straight on to the fence (or
   // a bank), and from the road. Millbrook shop, Ashford gas, St. Anne's,
@@ -503,6 +508,22 @@ const VIEWS = [
   { name: 'kindb_diner_road', car: { x: 1600, y: 1599, heading: 90 }, cam: [1598, 1.5, 1600], look: [1622, 2.2, 1636] },
   { name: 'kindb_store_close', car: { x: 3902, y: 2300, heading: 180 }, cam: [3919, 2.6, 2331], look: [3935, 2, 2318] },
   { name: 'kindb_store_road', car: { x: 3902, y: 2300, heading: 180 }, cam: [3903, 1.5, 2294], look: [3934, 2.2, 2318] },
+  // Millbrook as a town (SPEC 9t): up Highway 9 into the junction, Church Street east-west, and from the air.
+  { name: 'millbrook_street', car: { x: 2310, y: 800, heading: 0 }, cam: [2311, 2.4, 790], look: [2300, 3, 640] },
+  { name: 'millbrook_church_st', car: { x: 2152, y: 703, heading: 90 }, cam: [2168, 2.4, 703], look: [2310, 3, 690] },
+  { name: 'millbrook_row', car: { x: 2310, y: 700, heading: 0 }, cam: [2301, 2.4, 690], look: [2310, 4, 610] },
+  { name: 'millbrook_row_air', car: { x: 2310, y: 800, heading: 0 }, cam: [2280, 26, 690], look: [2315, 0, 615] },
+  // The feed mill (#108): close from Creek Road, from Highway 9 coming north, from Ridge Road, from the air.
+  { name: 'feedmill_close', car: { x: 2060, y: 716, heading: 90 }, cam: [2072, 2.4, 718], look: [2092, 9, 752] },
+  { name: 'feedmill_hwy9', car: { x: 2375, y: 1000, heading: 0 }, cam: [2380, 2.4, 880], look: [2090, 14, 752] },
+  { name: 'feedmill_ridge', car: { x: 2300, y: 560, heading: 0 }, cam: [2305, 2.4, 540], look: [2090, 14, 752] },
+  { name: 'feedmill_air', car: { x: 2060, y: 716, heading: 90 }, cam: [2030, 40, 840], look: [2092, 8, 752] },
+  { name: 'millbrook_air', car: { x: 2310, y: 800, heading: 0 }, cam: [2420, 70, 830], look: [2270, 0, 660] },
+  // Roadside dressing between towns (#107): the town edge sign, a bridge end, a bend, a mile marker.
+  { name: 'roadside_town', car: { x: 2340, y: 960, heading: 0 }, cam: [2343, 1.6, 856], look: [2348.5, 1.9, 840] },
+  { name: 'roadside_bridge', car: { x: 2400, y: 1700, heading: 0 }, cam: [2400, 1.7, 1592], look: [2400, 1.0, 1575] },
+  { name: 'roadside_bend', car: { x: 2349, y: 1350, heading: 0 }, cam: [2349, 1.7, 1250], look: [2344, 1.0, 1222] },
+  { name: 'roadside_mile', car: { x: 2412, y: 1760, heading: 0 }, cam: [2414, 1.7, 1680], look: [2419.4, 1.3, 1664.6] },
 ];
 
 const browser = await launchChromium();
@@ -517,6 +538,8 @@ await page.waitForSelector('button');
 await page.keyboard.press('Enter');
 await page.waitForFunction(() => window.__three && window.__state, null, { timeout: 120000 });
 await page.waitForTimeout(1500);
+// SHOTS_CLOUDOFF=<metres> slides the cloud shadows east first (#96), for strips of one view.
+if (process.env.SHOTS_CLOUDOFF) await page.evaluate((m) => { window.__cloudUniforms.uCloudOff.value.x += m; }, Number(process.env.SHOTS_CLOUDOFF));
 // Dismiss the mission card.
 await page.keyboard.press('Enter');
 await page.waitForTimeout(500);

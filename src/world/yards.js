@@ -16,12 +16,17 @@ import {
   distToSegment, distToPolyline, hashString, localToWorld, pointInPolygon, distToPolygonEdge, SegIndex, bbox,
 } from '../drive/geom.js';
 import { makePads, buildingSolids } from '../drive/layout.js';
+import { drivewaysEnabled } from './driveways.js';
 
 export const PATH = { depth: 0.28, r: 1.8 }; // worn path: depth (m) and half width at the grass
 export const RAIL_STEP = 2.6; // metres between fence posts (as field rail fences)
 export const FENCE_POST_R = 0.4; // what the car hits (as layout.js FENCE.postR)
+export const PICKET_STEP = 2; // metres between posts of a picket fence (a rail fence uses RAIL_STEP)
+// Fence plan numbers (#103): the chance a lot gets each fence, the longest
+// back and side fence, and the share of lots with picket (white) not rail.
+export const FENCING = { back: 0.65, side2: 0.4, backMax: 44, side2Max: 24, picketBusiness: 0.55, picketHome: 0.3 };
 
-const KINDS = new Set(['shop', 'store', 'diner', 'gas', 'farmhouse']);
+const KINDS = new Set(['shop', 'store', 'diner', 'gas', 'farmhouse', 'house']);
 // Farms left alone: Okafor's yard belongs to the farm dog's fence (#68).
 const SKIP_FARMS = new Set(['okafor']);
 
@@ -85,7 +90,7 @@ function lotOf(world, b, pads, roads) {
     lot = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, angle: a };
   };
   for (const p of pads) {
-    if ((p.angle || 0) !== a) continue;
+    if ((p.angle || 0) !== a || p.drive) continue;
     if (p.kind === 'yard' && b.kind === 'farmhouse' && rectDist(p, b.x, b.y) < 0) grow(p);
     if ((p.kind === 'concrete' || p.kind === 'gravel') && Math.hypot(p.x - b.x, p.y - b.y) < 6) grow(p);
   }
@@ -115,7 +120,8 @@ const cache = new WeakMap();
 // { features: [{ id, kind: 'path'|'bank'|'hollow', pts, r, h }], fences:
 // [{ id, line: [[x, y], [x, y]] }], lots, mask(x, y), offset(x, y), wear(x, y) }
 export function yardPlan(world) {
-  if (cache.has(world)) return cache.get(world);
+  const more = drivewaysEnabled(); // ?driveways=off also drops the extra fences and the house lots
+  if (cache.has(world) && cache.get(world).more === more) return cache.get(world);
   const pads = makePads(world);
   const roads = new SegIndex(32);
   for (const r of world.roads) roads.addPolyline(r.points, r.width / 2 + 12, r.width / 2);
@@ -184,7 +190,7 @@ export function yardPlan(world) {
   // ---- Targets: shops, stores, diners, gas stations, farmhouses, churches.
   const lots = [];
   for (const b of world.buildings) {
-    if (!KINDS.has(b.kind) || (b.farm && SKIP_FARMS.has(b.farm))) continue;
+    if (!KINDS.has(b.kind) || b.row || (b.kind === 'house' && !more) || (b.farm && SKIP_FARMS.has(b.farm))) continue;
     lots.push({ id: b.id, kind: b.kind, b, ...lotOf(world, b, pads, roads) });
   }
   for (const l of churches) {
@@ -222,6 +228,31 @@ export function yardPlan(world) {
     const u = (k) => unit(L.id + ':' + k);
     const ps = u('side') < 0.5 ? -1 : 1; // the side the path takes; the fence goes on the other
     const { A, B } = L;
+    // Rail or picket for the whole lot, from its id (businesses lean picket).
+    const style = !more ? 'rail' : u('style') < (L.kind === 'farmhouse' ? 0.2 : L.kind === 'house' ? FENCING.picketHome : FENCING.picketBusiness) ? 'picket' : 'rail';
+    // Houses only get fences: their ground stays as it is.
+    const fenceLot = () => {
+      const off = L.kind === 'farmhouse' ? 2 : 4.5;
+      const t1 = -B - (L.kind === 'farmhouse' ? 1 : 7);
+      // The side the path doesn't take, the back, and now and then the other side.
+      if (u('fence') < 0.75) {
+        let t0 = B - 1;
+        if (t0 - t1 > 36) t0 = t1 + 36;
+        fences.push({ id: L.id, style, line: [at(L, -ps * (A + off), t0), at(L, -ps * (A + off), t1)] });
+      }
+      if (more && u('back') < FENCING.back) {
+        const half = Math.min(A + off, FENCING.backMax / 2);
+        fences.push({ id: L.id + ':back', style, line: [at(L, -ps * half, t1), at(L, ps * half, t1)] });
+      }
+      if (more && u('side2') < FENCING.side2) {
+        const t0 = Math.min(B - 3, t1 + FENCING.side2Max);
+        fences.push({ id: L.id + ':side2', style, line: [at(L, ps * (A + off + 4), t0), at(L, ps * (A + off + 4), t1)] });
+      }
+    };
+    if (L.kind === 'house') {
+      fenceLot();
+      continue;
+    }
     // Path: between this lot and a neighbour across open grass, else round
     // the side to the back door. Farms: out from the yard to the nearest field.
     let path = null;
@@ -316,16 +347,7 @@ export function yardPlan(world) {
     );
     if (hollow && u('hashollow') < 0.7) features.push(hollow);
 
-    // A rail fence along one side of the lot (the side the path doesn't take).
-    if (u('fence') < 0.75) {
-      const off = L.kind === 'farmhouse' ? 2 : 4.5;
-      const s = -ps * (A + off);
-      let t0 = B - 1;
-      const t1 = -B - (L.kind === 'farmhouse' ? 1 : 7);
-      // An occasional fence, not a wall round the farm: at most 36 m, the back part.
-      if (t0 - t1 > 36) t0 = t1 + 36;
-      fences.push({ id: L.id, line: [at(L, s, t0), at(L, s, t1)] });
-    }
+    fenceLot();
   }
 
   // Ground offset (m) at a point: the shapes, faded out by the mask.
@@ -366,7 +388,7 @@ export function yardPlan(world) {
     return w ? w * Math.sqrt(w) * mask(x, y) : 0;
   };
 
-  const plan = { features, fences, lots, mask, offset, wear };
+  const plan = { features, fences, lots, mask, offset, wear, more };
   cache.set(world, plan);
   return plan;
 }
@@ -376,7 +398,7 @@ export function yardPlan(world) {
 // and the collider. trees: scenery.trees. Returns [{ id, runs: [[{x, y}]] }].
 const runCache = new WeakMap();
 export function yardFenceRuns(world, trees = []) {
-  if (runCache.has(world)) return runCache.get(world);
+  if (runCache.has(world) && runCache.get(world).more === drivewaysEnabled()) return runCache.get(world).out;
   const plan = yardPlan(world);
   const pads = makePads(world);
   const roads = new SegIndex(32);
@@ -421,7 +443,7 @@ export function yardFenceRuns(world, trees = []) {
   const out = [];
   for (const f of plan.fences) {
     const [[ax, ay], [bx, by]] = f.line;
-    const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / RAIL_STEP));
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / (f.style === 'picket' ? PICKET_STEP : RAIL_STEP)));
     const runs = [];
     let run = [];
     for (let k = 0; k <= n; k++) {
@@ -433,9 +455,9 @@ export function yardFenceRuns(world, trees = []) {
       } else run.push({ x, y });
     }
     if (run.length >= 3) runs.push(run);
-    if (runs.length) out.push({ id: 'yard_' + f.id, runs });
+    if (runs.length) out.push({ id: 'yard_' + f.id, style: f.style || 'rail', runs });
   }
-  runCache.set(world, out);
+  runCache.set(world, { more: drivewaysEnabled(), out });
   return out;
 }
 

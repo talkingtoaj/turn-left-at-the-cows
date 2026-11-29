@@ -13,6 +13,7 @@ import { buildDressing } from './dressing.js';
 import { buildTrees } from './trees.js';
 import { buildScatter } from './scatter3d.js';
 import { buildVerge } from './verge3d.js';
+import { buildRoadside } from './roadside3d.js';
 import { buildYardFences } from './yards3d.js';
 import { buildPuddles } from './puddles3d.js';
 import { mudFor } from '../../src/world/mud.js';
@@ -145,6 +146,8 @@ export function buildObjects(world, scenery, terrain, batch, materials = {}) {
   if (words) dynamic.push(words);
   buildStones(terrain, batch); // last: stones join the buckets already there
   buildVerge(world, terrain, batch); // tar patches, ditches, posts (#66): join them too
+  const roadside = buildRoadside(world, scenery, terrain); // reflector posts, speed signs, mile markers (#107)
+  if (roadside) dynamic.push({ object: roadside, update() {} });
   const trees = buildTrees(scenery, terrain, SUN_DIR, batch.audit);
   const scatter = buildScatter(world, scenery, terrain, SUN_DIR, batch.audit, materials.groundColor);
   const locals = buildLocals(world, terrain, batch.audit);

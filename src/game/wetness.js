@@ -25,6 +25,7 @@
 //                    first), and whether the current one stays dry
 //   W.rainbow 0..1   the opening's rainbow (src/game/opening.js), else 0
 //   W.gloom   0..1   the opening's dark cloud (as storm darkening), else 0
+//   W.sky     0..1   the opening's cloud (1 dark, 0 clear), else 1
 //   W.restart()      start the current mission's opening over (a replay)
 //
 // Mission 1 opens in steady rain on soaked ground that eases off within a
@@ -94,6 +95,7 @@ export function createWetness(seed, opts = {}) {
     dry: false,
     rainbow: 0,
     gloom: 0,
+    sky: 1, // the opening's cloud, 1 dark .. 0 clear (the sun shafts follow it, #102)
     restart() {
       mission = null; // the next update starts the mission afresh
     },
@@ -139,6 +141,7 @@ export function createWetness(seed, opts = {}) {
       const o = opening ? openingAt(tm) : null; // opening is off when rain is forced
       W.rainbow = o ? o.rainbow : 0;
       W.gloom = o ? o.gloom : 0;
+      W.sky = o ? o.w : 1;
       W.rain = o ? o.rain : W.rainAt(w, t);
       if (!started) {
         started = true;

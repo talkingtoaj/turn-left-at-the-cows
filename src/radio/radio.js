@@ -55,6 +55,7 @@ import {
   resumeAfterGap, hearStep, autoTuneStep, sweepFreq, SWEEP_SECONDS, volumeGain, VOLUME_START, crackleFor,
 } from './radioLogic.js';
 import { radioAudioUrl } from './segments.js';
+import { loadSounds } from '../audio/sounds.js';
 
 // Loudness at 100% volume: about 2 dB over the loudest sound around you.
 // Measured (ffmpeg volumedetect, mean level) against the engine at full
@@ -159,19 +160,12 @@ export function createRadio(opts = {}) {
   resetPositions();
 
   // ------------------------------------------------------------ sound graph
-  function noiseBuffer() {
-    const n = Math.floor(ctx.sampleRate * 2.5);
-    const b = ctx.createBuffer(1, n, ctx.sampleRate);
-    const d = b.getChannelData(0);
-    let lp = 0;
-    for (let i = 0; i < n; i++) {
-      const w = Math.random() * 2 - 1;
-      lp += (w - lp) * 0.35; // takes the harshest highs off
-      d[i] = lp * 1.6 + (Math.random() < 0.0007 ? (Math.random() - 0.5) * 2.2 : 0); // now and then a crackle
-    }
-    return b;
-  }
-
+  // Static and lightning crackle are real recordings of an AM radio being
+  // tuned (radiofx/static, radiofx/crackle), loaded when the radio is built.
+  // The static file is quieter than the old made-up noise NOISE_LEVEL was set
+  // for, so STATIC_GAIN brings it back up.
+  const STATIC_GAIN = 1.7;
+  let crackleBuf = null;
   function build() {
     if (nodes) return true;
     ctx = sharedAudioContext() || unlockAudio();
@@ -179,9 +173,8 @@ export function createRadio(opts = {}) {
     const out = ctx.createGain();
     out.gain.value = 0;
     out.connect(ctx.destination);
-    const noise = ctx.createBufferSource();
-    noise.buffer = noiseBuffer();
-    noise.loop = true;
+    const staticIn = ctx.createGain();
+    staticIn.gain.value = STATIC_GAIN;
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
     hp.frequency.value = 250;
@@ -190,11 +183,18 @@ export function createRadio(opts = {}) {
     nlp.frequency.value = 4800;
     const noiseG = ctx.createGain();
     noiseG.gain.value = 0;
-    noise.connect(hp);
+    staticIn.connect(hp);
     hp.connect(nlp);
     nlp.connect(noiseG);
     noiseG.connect(out);
-    noise.start();
+    loadSounds(ctx, ['radiofx/static', 'radiofx/crackle'], (id, buf) => {
+      if (id === 'radiofx/crackle') { crackleBuf = buf; return; }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+      noise.connect(staticIn);
+      noise.start(0, Math.random() * buf.duration);
+    });
     const voiceLp = ctx.createBiquadFilter();
     voiceLp.type = 'lowpass';
     voiceLp.frequency.value = 3600;
@@ -214,30 +214,6 @@ export function createRadio(opts = {}) {
     crackLp.connect(out);
     nodes = { out, noiseG, voiceLp, voiceG, crackHp };
     return true;
-  }
-
-  // A burst of crackle: short bursts of noise at random strengths and sharp
-  // pops, fading out over `seconds`. Made fresh each time so no two sound alike.
-  function crackleBuffer(seconds) {
-    const sr = ctx.sampleRate;
-    const n = Math.max(16, Math.floor(seconds * sr));
-    const b = ctx.createBuffer(1, n, sr);
-    const d = b.getChannelData(0);
-    const attack = sr * 0.002;
-    let amp = 1;
-    let left = 0;
-    for (let i = 0; i < n; i++) {
-      if (left <= 0) {
-        amp = Math.random() < 0.65 ? 0.4 + Math.random() * 0.6 : Math.random() * 0.15;
-        left = sr * (0.003 + Math.random() * 0.025);
-      }
-      left--;
-      let v = (Math.random() * 2 - 1) * amp * 0.6;
-      if (Math.random() < 0.003) v += (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5);
-      d[i] = v * Math.min(1, i / attack) * Math.pow(1 - i / n, 1.5);
-    }
-    d[Math.min(n - 1, Math.floor(attack))] += 0.9; // it always starts with a tick
-    return b;
   }
 
   const ramp = (param, v, tc = 0.08) => param.setTargetAtTime(v, ctx.currentTime, tc);
@@ -474,16 +450,22 @@ export function createRadio(opts = {}) {
 
   // Lightning: a crackle now, through the radio's volume (and the mute).
   function crackle(strike) {
-    if (!strike || !on || !nodes || !inCar || volume <= 0 || ctx.state !== 'running') return;
+    if (!strike || !on || !nodes || !inCar || volume <= 0 || ctx.state !== 'running' || !crackleBuf) return;
     const c = crackleFor(strike.km, strike.power);
+    // A slice of the recorded crackle, a sharp start then fading out over c.seconds.
+    const len = Math.min(c.seconds, crackleBuf.duration);
+    const from = Math.random() * Math.max(0, crackleBuf.duration - len);
     const src = ctx.createBufferSource();
-    src.buffer = crackleBuffer(c.seconds);
+    src.buffer = crackleBuf;
     const g = ctx.createGain();
-    g.gain.value = c.level;
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(c.level, t + 0.002);
+    g.gain.setTargetAtTime(0, t + 0.002, len / 3);
     src.connect(g);
     g.connect(nodes.crackHp);
     src.onended = () => g.disconnect();
-    src.start();
+    src.start(t, from, len);
   }
 
   function setOn(v) {

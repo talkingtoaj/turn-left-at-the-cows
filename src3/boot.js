@@ -15,6 +15,7 @@ import { clearProgress } from '../src/game/progress.js';
 import { clearIntroSeen } from '../src/ui/introCard.js';
 import { missionIndexById } from '../src/game/missionList.js';
 import { prefetchSounds } from '../src/audio/sounds.js';
+import { keyStartMode } from './keystart.js';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('reset') === 'progress') {
@@ -52,14 +53,18 @@ function hasWebGL() {
 let gameP = null;
 const game = () => (gameP ||= import('./main.js'));
 
+// Turn the key to start (SPEC 9s, #91). ?keystart=off keeps the plain start.
+const keystart = keyStartMode({ flag: params.get('keystart'), reducedMotion, weak, phone: touchOnly });
+
 document.body.classList.add('menu-open');
 const splash = showSplash({
   version: '3d',
   preferred: asked >= 0 ? asked : null,
   phone: touchOnly,
-  load: async (index) => {
+  keystart,
+  load: async (index, ks) => {
     const g = await game();
-    await g.startGame(index);
+    await g.startGame(index, ks ? { ...ks, fly: keystart === 'fly' } : undefined);
   },
 });
 
@@ -72,6 +77,7 @@ if (!touchOnly) {
     const gl = hasWebGL();
     if (!gl) {
       console.info('[menu] no WebGL: keeping the painted backdrop');
+      splash.loaded();
       return;
     }
     game()
@@ -81,8 +87,13 @@ if (!touchOnly) {
         rect: () => splash.windshieldRect(),
         onReady: () => splash.showWorld(),
       }))
+      // Live: Loading... goes when the world fades in (showWorld); a fallback in case it never does.
+      .then(() => (weak ? splash.loaded() : setTimeout(() => splash.loaded(), 8000)))
       // Sounds last, so they never slow the code and textures down.
       .then(() => prefetchSounds())
-      .catch((e) => console.warn('[menu] the game could not load behind the menu', e));
+      .catch((e) => {
+        splash.loaded();
+        console.warn('[menu] the game could not load behind the menu', e);
+      });
   }, 0));
 }

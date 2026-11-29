@@ -18,6 +18,9 @@
 
 import * as THREE from 'three';
 import { hashString } from '../../src/drive/geom.js';
+import { STORE_NAMES } from '../../src/world/mainStreetNames.js';
+import { FaceAtlas } from './signtext.js';
+import { objMatrix } from './batch.js';
 import { box, cyl, strut } from './shapes.js';
 import { outline, slab, poly, uprightSlab } from './roundShapes.js';
 
@@ -45,6 +48,45 @@ const LOOK = {
 };
 const LOOKS = Object.values(LOOK);
 
+// The Main Street row (#105): looks from hashes of the store id, so the same
+// world always gives the same row. Brick or boards, one or two stories.
+const ROW_WALLS = [0xb84a3a, 0xc9b28f, 0xa8553f, 0xe6d9a8, 0xd8d2c0, 0x8e5a44, 0xc7a46a];
+const ROW_STORE = [0x5e8466, 0x3f6e8c, 0x8c3b2e, 0x4a4a52, 0x2f5d4a, 0x7a5a2c];
+const ROW_SIGN = [0x2f4a3a, 0x2a3f5a, 0x5a2620, 0x2d2d30, 0x4a3a22];
+const ROW_CORNICE = [0xe8dcc0, 0xf4f2ec, STONE, 0xd9cfb0];
+const ROW_AWNING = [[0xb03c30, 0xf6f0e0], [0x2f6b45, 0xf6f0e0], [0x2f6f8f, 0xf6f0e0], [0x8a6a2a, 0xf6f0e0], [0x3a3a6a, 0xf6f0e0]];
+export function rowLook(id) {
+  const h = (salt) => hashString(id + salt);
+  const brick = h('s') % 5 < 3;
+  return {
+    style: brick ? 'brick' : 'boards',
+    stories: brick && h('t') % 3 === 0 ? 2 : 1,
+    wall: ROW_WALLS[h('w') % ROW_WALLS.length],
+    store: ROW_STORE[h('c') % ROW_STORE.length],
+    sign: ROW_SIGN[h('g') % ROW_SIGN.length],
+    cornice: ROW_CORNICE[h('n') % ROW_CORNICE.length],
+    awning: ROW_AWNING[h('a') % ROW_AWNING.length],
+  };
+}
+
+// The name painted on a row store's sign band, or null (blank band).
+export function storeName(b) {
+  return STORE_NAMES[b.id] || null;
+}
+
+// Which sides of a store touch a neighbour: [left, right] in the model's own
+// frame (x across the front). b.joinLo / joinHi say a neighbour stands toward
+// the low or high end of the street (b.axis 'x' or 'y' in the world).
+export function joinedSides(b, turnDeg) {
+  if (!b.row) return [false, false];
+  const t = (((b.angle || 0) + turnDeg) * Math.PI) / 180;
+  const along = b.axis === 'x' ? Math.cos(t) : Math.sin(t); // world axis part of local +x
+  const plusHigh = along > 0;
+  const hiJoined = !!b.joinHi;
+  const loJoined = !!b.joinLo;
+  return [plusHigh ? loJoined : hiJoined, plusHigh ? hiJoined : loJoined];
+}
+
 const SH = 3.1; // top of the storefront (transoms)
 const BAND = 0.75; // sign band over it
 const ALC = 1.0; // how far the door is set back
@@ -52,7 +94,8 @@ const AW = 1.9; // width of the entry
 
 // side: 'n' | 's' | 'e' | 'w', the side of the footprint toward the road.
 export function buildShop(b, base, batch, side) {
-  const look = LOOK[b.id] || LOOKS[hashString(b.id) % LOOKS.length];
+  if (b.front) side = b.front; // a Main Street store faces its street
+  const look = LOOK[b.id] || (b.row ? rowLook(b.id) : LOOKS[hashString(b.id) % LOOKS.length]);
   const turn = { n: 0, e: 90, s: 180, w: 270 }[side] ?? 270;
   const sideways = side === 'e' || side === 'w';
   const W = sideways ? b.h : b.w;
@@ -64,7 +107,7 @@ export function buildShop(b, base, batch, side) {
   const H = brick ? (look.stories === 2 ? 7.2 : 4.5) : 4.0; // eaves / roof line
   const PT = brick ? H + 0.5 : H; // top of the side walls
   const FT = brick ? H + 1.0 : H; // top of the front wall (boards: the false front is separate)
-  const S = { P, W, D, F, H, look };
+  const S = { P, W, D, F, H, look, join: joinedSides(b, turn) };
 
   // ---- Body: the main block behind the entry, and the front either side of
   // the entry and over it, so the doorway is a real recess.
@@ -75,10 +118,46 @@ export function buildShop(b, base, batch, side) {
   P(box(W - 0.3, 0.12, D - 0.3), 0, 0, -0.02, TILE, NC); // floor showing in the entry
 
   storefront(S);
+  const name = storeName(b);
+  if (name) paintName(batch, b, base, a, S, name);
   awning(S);
   if (brick) brickBlock(S);
   else boardStore(S);
   sidesAndBack(S, brick ? PT : H);
+}
+
+// A set name goes on the sign band through the shared sign atlas
+// (batch.faces, signtext.js): the same one draw call as the road signs.
+// Brick: in the band over the windows. Boards: the false front stands proud
+// of the band and hides it, so the name goes on a board on the false front,
+// between the awning and the upstairs windows, like a painted false front.
+function paintName(batch, b, base, a, { W, F, look }, name) {
+  if (!batch.faces) batch.faces = new FaceAtlas();
+  const boards = look.style !== 'brick';
+  const bw = boards ? W * 0.78 : W - 0.88 - 0.3;
+  const bh = boards ? 0.9 : BAND - 0.16;
+  const up = boards ? SH + 0.35 + bh / 2 : SH + 0.08 + (BAND - 0.16) / 2;
+  const out = boards ? F - 0.42 : F - 0.07; // proud of the band rail
+  const text = name.toUpperCase();
+  const ink = look.cornice;
+  const board = look.sign;
+  const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  const draw = (ctx, x, y, pw, ph) => {
+    ctx.fillStyle = hex(board);
+    ctx.fillRect(x - 10, y - 10, pw + 20, ph + 20);
+    ctx.fillStyle = hex(ink);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold ' + Math.round(ph * 0.78) + 'px "Helvetica Neue", Arial, "DejaVu Sans", sans-serif';
+    const w = ctx.measureText(text).width;
+    ctx.save();
+    ctx.translate(x + pw / 2, y + ph / 2 + 2);
+    if (w > pw - 20) ctx.scale((pw - 20) / w, 1);
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  };
+  const m = objMatrix(b.x, b.y, base, a, 0, out, up);
+  batch.faces.add('store:' + text + ':' + board + ':' + ink, bw, bh, 140, draw, m);
 }
 
 // ---------------------------------------------------------------- parts
@@ -333,16 +412,17 @@ function boardStore({ P, W, D, F, H, look }) {
 
 // ---- Side and back walls: corner boards on board stores, windows down each
 // side, a back door with a stoop and a light, a downspout and a roof vent.
-function sidesAndBack({ P, W, D, F, look }, wallTop) {
+function sidesAndBack({ P, W, D, F, look, join }, wallTop) {
   const brick = look.style === 'brick';
   const o = brick ? { frame: look.store, sash: look.store, lintel: STONE } : { frame: look.cornice, sash: look.store };
   if (!brick) {
-    for (const s of [-1, 1]) P(box(0.2, wallTop, 0.2), s * (W / 2 + 0.02), D / 2 + 0.02, 0, look.cornice, NC);
+    for (const s of [-1, 1]) if (!(join && join[s < 0 ? 0 : 1])) P(box(0.2, wallTop, 0.2), s * (W / 2 + 0.02), D / 2 + 0.02, 0, look.cornice, NC);
   }
   const L = D - ALC - 1.4;
   const n = Math.max(1, Math.floor(L / 3.6));
   const stories = wallTop > 6 ? 2 : 1;
   for (const s of [-1, 1]) {
+    if (join && join[s < 0 ? 0 : 1]) continue; // a neighbour's wall is there
     for (let i = 0; i < n; i++) {
       const y = F + ALC + 1.1 + (L * (i + 0.5)) / n;
       for (let f = 0; f < stories; f++) framedWindow(P, s * W / 2, y, s < 0 ? '-x' : '+x', 0.9, 1.4, 1.2 + f * 3.6, o);

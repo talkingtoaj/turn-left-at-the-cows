@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { carAtlas } from './caratlas.js';
 import { trimBuilder } from './car3d.js';
-import { wheelInto, fineVehicle } from './trafficfine.js';
+import { wheelInto, fineVehicle, fineGeometry } from './trafficfine.js';
 import { sixBySixInto } from './sixbysix3d.js';
 import { KIT_BIT } from '../../src/ambient/carkit.js';
 import { DEG } from '../../src/drive/geom.js';
@@ -290,15 +290,36 @@ const sixbysix = (p) => {
   return { near: fineVehicle(sixBySixInto, 'sixbysix', { kitMask }), far: fineVehicle(sixBySixInto, 'sixbysix', { fine: false, kitMask: 0 }) };
 };
 
+// The rusted sedan (Creek Road): the fine traffic sedan with its kit pieces
+// (racks, cans and so on, carPart.y > 0) taken out. One car, so no stand-in.
+const junkSedan = () => {
+  const g0 = fineGeometry('sedan');
+  const g = g0.index ? g0.toNonIndexed() : g0;
+  const part = g.attributes.carPart;
+  const keep = [];
+  for (let t = 0; t < g.attributes.position.count; t += 3) {
+    if (part.getY(t) === 0 && part.getY(t + 1) === 0 && part.getY(t + 2) === 0) keep.push(t, t + 1, t + 2);
+  }
+  const out = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(g.attributes)) {
+    const n = a.itemSize;
+    const arr = new a.array.constructor(keep.length * n);
+    keep.forEach((v, i) => { for (let j = 0; j < n; j++) arr[i * n + j] = a.array[v * n + j]; });
+    out.setAttribute(name, new THREE.BufferAttribute(arr, n));
+  }
+  return { near: out, far: out };
+};
+
 // The builder registry: one line per kind.
 const BUILDERS = {
   semi,
   sixbysix,
+  junk_sedan: junkSedan,
 };
 
 // Vertex colours: the paint swatch takes the vehicle's colour, the rest stays
 // white; then road dirt low down (as the traffic's dirt, baked).
-function paintAndDirt(g, A, color, dirt) {
+function paintAndDirt(g, A, color, dirt, rust = 0) {
   const [pu, pv] = A.sw('tpaint');
   const uv = g.attributes.uv.array;
   const pos = g.attributes.position.array;
@@ -307,6 +328,7 @@ function paintAndDirt(g, A, color, dirt) {
   const base = new THREE.Color(0xdddddd); // the swatch's own gray, undone
   const tint = [c.r / base.r, c.g / base.g, c.b / base.b];
   const mud = [0.36, 0.29, 0.2];
+  const rusty = new THREE.Color(0x7a3e22);
   const col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const paint = Math.abs(uv[i * 2] - pu) < 1e-6 && Math.abs(uv[i * 2 + 1] - pv) < 1e-6;
@@ -316,9 +338,13 @@ function paintAndDirt(g, A, color, dirt) {
     const wob = 0.8 + 0.2 * Math.sin(x * 9 + z * 3.1) * Math.sin(z * 6.3 + y * 11);
     const t = Math.min(1, Math.max(0, (1.25 - y) / 0.9));
     const k = Math.min(0.75, dirt * t * t * (3 - 2 * t) * wob);
+    // Rust through the paint in blotches, most low down and on the top edges.
+    const blot = 0.5 + 0.5 * Math.sin(x * 4.3 + z * 1.7) * Math.cos(z * 3.1 - y * 5.2);
+    const r = paint && rust ? Math.min(0.85, Math.max(0, (blot + 0.35 * t - (1 - rust)) * 2.2)) : 0;
     for (let j = 0; j < 3; j++) {
       const v = paint ? tint[j] : 1;
-      col[i * 3 + j] = v * (1 - k) + (mud[j] / 0.85) * k;
+      const rc = [rusty.r, rusty.g, rusty.b][j] / 0.85;
+      col[i * 3 + j] = (v * (1 - r) + rc * r) * (1 - k) + (mud[j] / 0.85) * k;
     }
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -345,7 +371,9 @@ export function createParked3D(scene, { list, terrain, env = null }) {
     const { near, far } = build(p, A);
     const lod = new THREE.LOD();
     for (const [g, d] of [[near, 0], [far, NEAR_M]]) {
-      paintAndDirt(g, A, p.color ?? 0xb0b0b0, p.dirt ?? 0.35);
+      if (g.attributes.color && g.userData.painted) continue;
+      paintAndDirt(g, A, p.color ?? 0xb0b0b0, p.dirt ?? 0.35, p.rust || 0);
+      g.userData.painted = true;
       const m = new THREE.Mesh(g, mat);
       m.castShadow = true;
       m.receiveShadow = true;
@@ -353,7 +381,7 @@ export function createParked3D(scene, { list, terrain, env = null }) {
     }
     const ground = terrain.groundRange({ rect: { x: p.x, y: p.y, w: k.w, h: k.len, angle: p.heading || 0 } });
     lod.position.set(p.x, ground.max + (p.lift || 0), p.y);
-    lod.rotation.y = -(p.heading || 0) * DEG;
+    lod.rotation.set(p.sag ? -0.035 : 0, -(p.heading || 0) * DEG, p.sag ? 0.06 : 0, 'YXZ'); // sag: down on one corner, left a long time
     lod.name = p.id;
     group.add(lod);
   }

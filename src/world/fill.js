@@ -10,7 +10,7 @@ import {
   makeRng, SegIndex, pointInPolygon, distToPolygonEdge, bbox, measurePolyline, pointAlong,
   headingOf, polygonArea, circleHitsRect,
 } from '../drive/geom.js';
-import { makePads } from '../drive/layout.js';
+import { basePads } from '../drive/layout.js';
 
 // Clearances (m) from each kind of thing to any fill.
 const PAD = {
@@ -146,7 +146,7 @@ function makeKeepOut(world) {
   for (const l of world.lakes) addPoly(l.polygon, PAD.lake);
   for (const f of world.forests) addPoly(f.polygon, PAD.forest);
   for (const f of world.fields || []) addPoly(f.polygon, PAD.authored);
-  for (const p of makePads(world)) addPoly(rectPoly(p), PAD.yard);
+  for (const p of basePads(world)) addPoly(rectPoly(p), PAD.yard);
 
   const circles = [];
   const addCircle = (x, y, r) => circles.push({ x, y, r });

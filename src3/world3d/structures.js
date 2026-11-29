@@ -19,6 +19,7 @@ import { buildFarmhouse } from './farmhouse3d.js';
 import { buildHouse } from './house3d.js';
 import { buildWaterTower } from './watertower3d.js';
 import { buildGrainElevator, buildFarmSilo } from './elevator3d.js';
+import { buildFeedmill } from './feedmill3d.js';
 import { buildShop } from './shops3d.js';
 import { buildBarn } from './barn3d.js';
 import { buildDogYards } from './dog3d.js';
@@ -93,6 +94,10 @@ export function buildStructures(world, terrain, batch, materials, extras = {}) {
         dynamic.push({ object: group, update() { group.visible = currentMissionId(state) === only; } });
         continue;
       }
+    }
+    if (l.kind === 'feed_mill') {
+      buildFeedmill(world, terrain, batch, l); // feedmill3d.js (#108)
+      continue;
     }
     if (l.kind === 'grain_elevator') {
       buildGrainElevator(world, terrain, batch, l); // elevator3d.js (#67)
