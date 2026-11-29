@@ -133,6 +133,18 @@ export const ELEVATOR = {
   annex: { lx: 0, ly: 8.5, w: 7, h: 8 },
   H: 21,
 };
+// Millbrook feed mill (#108), in the landmark's frame (angle 0: local +ly is
+// south; the loading dock faces the road on the -ly side). Low mill, dock,
+// the tall leg house and three round bins.
+export const FEEDMILL = {
+  mill: { lx: 0, ly: 0, w: 16, h: 11 },
+  dock: { lx: -2, ly: -7.4, w: 9, h: 3.8 },
+  leg: { lx: 10.8, ly: 0, w: 5.6, h: 5.6 },
+  bins: [{ lx: -12.4, ly: -3.2, r: 2.7 }, { lx: -12.4, ly: 3.2, r: 2.7 }, { lx: -17.9, ly: 0, r: 2.7 }],
+  wallH: 6.5, // mill eaves
+  legH: 22, // leg house eaves
+  binH: 10.5, // bin walls
+};
 // Farm windpump (windmill pumping water): four splayed legs.
 export const WINDPUMP = {
   legs: [[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]],
@@ -313,6 +325,13 @@ export function landmarkSolids(l, world = null) {
     rects.push(segRect(pa, pb, RAILWAY.platform.w));
   } else if (l.kind === 'grain_elevator') {
     rects.push(partRect(l.x, l.y, l.angle || 0, ELEVATOR.main), partRect(l.x, l.y, l.angle || 0, ELEVATOR.annex));
+  } else if (l.kind === 'feed_mill') {
+    const a = l.angle || 0;
+    for (const p of [FEEDMILL.mill, FEEDMILL.dock, FEEDMILL.leg]) rects.push(partRect(l.x, l.y, a, p));
+    for (const b of FEEDMILL.bins) {
+      const c = localToWorld(l.x, l.y, a, b.lx, b.ly);
+      circles.push({ x: c.x, y: c.y, r: b.r });
+    }
   } else if (l.kind === 'windpump') {
     for (const [lx, ly] of WINDPUMP.legs) circles.push({ x: l.x + lx, y: l.y + ly, r: WINDPUMP.legR });
   } else if (l.kind === 'airfield') {
