@@ -42,6 +42,7 @@ import { parkedIn } from '../world/parked.js';
 const DEG = Math.PI / 180;
 const MASTER = 0.5;
 const PAUSE_DUCK = 0.15;
+const IGNITION_VOL = 1.0; // the key start's starter: loud enough to notice over the radio
 
 // Gear bands (m/s). Top speed on paved roads is 25 m/s.
 const GEARS = [
@@ -187,6 +188,17 @@ export function createAudio(world, opts = {}) {
   }
 
   // Play a one-shot at time t0 through a fresh panner. Returns the source.
+  // The starter cranking when the key reaches START. It often plays while the
+  // world is still loading, before update() has raised the master volume from
+  // 0, so it opens the master at once (unless muted) and plays at full volume.
+  function playIgnition() {
+    if (!isMuted()) {
+      nodes.master.gain.cancelScheduledValues(ctx.currentTime);
+      nodes.master.gain.setValueAtTime(MASTER, ctx.currentTime);
+    }
+    oneShot('car/ignition', ctx.currentTime, 0, IGNITION_VOL, 1);
+  }
+
   function oneShot(id, t0, pan, vol, rate = 1, lowpass = 0) {
     const buf = bufs.get(id);
     if (!buf) return null;
@@ -287,7 +299,7 @@ export function createAudio(world, opts = {}) {
       startLoop(id);
       if (id === 'car/ignition' && ignitionPending) {
         ignitionPending = false;
-        oneShot(id, ctx.currentTime, 0, 0.5, 1);
+        playIgnition();
       }
     });
   }
@@ -1120,7 +1132,7 @@ export function createAudio(world, opts = {}) {
         ignitionPending = true;
         return;
       }
-      if (bufs.has('car/ignition')) oneShot('car/ignition', ctx.currentTime + 0.1, 0, 0.5, 1);
+      if (bufs.has('car/ignition')) playIgnition();
       else ignitionPending = true;
     },
     toggleMute() {
