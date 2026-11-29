@@ -46,7 +46,7 @@ export function coopName(world, l) {
 // ---------- shared pieces ----------
 
 // A long thin taper hanging down from its top edge, facing +z: a rust streak.
-function streak(w, len) {
+export function streak(w, len) {
   const b = w * 0.18;
   const pos = [-w / 2, 0, 0, -b, -len, 0, b, -len, 0, -w / 2, 0, 0, b, -len, 0, w / 2, 0, 0];
   const g = new THREE.BufferGeometry();
@@ -70,7 +70,7 @@ function cylStreaks(add, rng, cx, cz, r, tops, n, scale = 1) {
 // A ladder in frame M: rails at (x, z) offset 'off' out from a wall whose
 // outward normal is (nx, nz), from y0 to y1. cage: [from, to] for hoops and
 // cage bars, or null. gap: chance a rung is missing (old ladders).
-function ladder(add, M, x, z, nx, nz, off, y0, y1, color, cage, rng = null, gap = 0) {
+export function ladder(add, M, x, z, nx, nz, off, y0, y1, color, cage, rng = null, gap = 0) {
   const tx = -nz;
   const tz = nx;
   const P = (y, s, o = off) => V(x + tx * s + nx * o, y, z + tz * s + nz * o);
@@ -94,7 +94,7 @@ function ladder(add, M, x, z, nx, nz, off, y0, y1, color, cage, rng = null, gap 
 
 // A railing along a straight edge from a to b (Vector3s at deck height):
 // posts every ~1.8 m, a top rail and a knee rail, a toe board.
-function railing(add, M, a, b, color, h = 1.05) {
+export function railing(add, M, a, b, color, h = 1.05) {
   const o = { cast: false };
   const up = (p, y) => p.clone().setY(p.y + y);
   const len = a.distanceTo(b);
@@ -110,7 +110,7 @@ function railing(add, M, a, b, color, h = 1.05) {
 
 // A window or door on a wall facing -z in frame F (bottom middle at u, v):
 // a sunk pane and a frame and sill that stand proud of it.
-function framed(add, F, u, v, w, h, pane, trim, depth = 0.14, sill = true) {
+export function framed(add, F, u, v, w, h, pane, trim, depth = 0.14, sill = true) {
   const o = { cast: false };
   add(box(w, h, 0.04), at(F, u, v, -0.02), pane, o);
   add(box(w + 0.26, 0.13, depth), at(F, u, v + h, -depth / 2), trim, o);
@@ -121,7 +121,7 @@ function framed(add, F, u, v, w, h, pane, trim, depth = 0.14, sill = true) {
 // Faces of a block (half sizes hx, hz, centred on the origin of frame M):
 // a frame whose -z is the face's outward side. k: 0 north (-z), 1 west,
 // 2 south, 3 east.
-function face(M, hx, hz, k) {
+export function face(M, hx, hz, k) {
   const half = k % 2 ? hx : hz;
   return M.clone().multiply(rotY((k * Math.PI) / 2)).multiply(new THREE.Matrix4().makeTranslation(0, 0, -half));
 }
