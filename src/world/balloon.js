@@ -1,8 +1,9 @@
 // The hot-air balloon (SPEC 9s item, #101). Engine-free.
 //
-// A balloon hangs far off over Highway 9 in mission 1, ahead of the car, once
-// the opening storm has cleared. It rises slowly at first, then drifts with
-// the wind for the rest of the mission. Now and then the burner flares and the
+// A balloon hangs off to the east in mission 2's warm afternoon, ahead of the
+// car once it turns onto Ridge Road (owner moved it from mission 1, 29 Nov).
+// It is there from the start, rises slowly at first, then drifts with the
+// wind for the rest of the mission. Now and then the burner flares and the
 // envelope lifts a little after it. Everything is a pure function of the
 // seconds since it appeared, so it is the same every time.
 //
@@ -13,7 +14,8 @@
 
 export const BALLOON = {
   // WHERE: all of these are meant to be moved by a human.
-  start: { x: 2900, y: 1500 }, // metres. About 1.1 km ahead of the car on Highway 9's east leg; it drifts west-northwest over the road near the turn north
+  start: { x: 4200, y: 150 }, // metres. North of Ridge Road near the covered bridge, about 1.3 km ahead of the car on Ridge Road's first rise; it drifts back toward the car on the west-northwest wind
+  seenFrom: { x: 2914, y: 251 }, // Ridge Road point the player looks east from early in mission 2 (tools/check-balloon.mjs measures from here)
   startAlt: 170, // metres above the ground when it appears
   cruiseAlt: 340, // metres above the ground once it has finished rising
   riseSec: 300, // seconds it takes to rise from startAlt to cruiseAlt (slow at first, then eases)

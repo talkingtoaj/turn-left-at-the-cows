@@ -18,8 +18,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BALLOON, balloonAt } from '../../src/world/balloon.js';
-import { OPENING } from '../../src/game/opening.js';
 import { MISSION_LIST } from '../../src/game/missionList.js';
+
+const BALLOON_MISSION = 1; // mission 2, Tom's Pills (index in MISSION_LIST)
 
 // Size (metres) of the model before MODEL_SCALE: a real balloon is about 20 m tall, 15 m wide.
 const ENV_R = 7.5;
@@ -163,7 +164,7 @@ export function createBalloon3D(scene, world, terrain, params, windBase) {
   const cur = {};
   const real = new THREE.Vector3(); // where it really is
   const toReal = new THREE.Vector3();
-  const hz = MISSION_LIST[0].startMinutes * 60 + OPENING.SKY_CLEAR; // clock second it appears (the sun is out)
+  const hz = MISSION_LIST[BALLOON_MISSION].startMinutes * 60; // clock second it appears: mission 2's start
   let startClock = now ? null : hz;
   const wind = windBase ?? world.windBase ?? BALLOON.windFallback; // the same wind the smoke and clouds use
 
@@ -177,7 +178,7 @@ export function createBalloon3D(scene, world, terrain, params, windBase) {
     object: obj,
     real, // dev: where it really is (the drawn copy is nearer and smaller)
     update(missionIndex, clockSec, camera, fogColor) {
-      const t = missionIndex === 0 ? flightTime(clockSec) : -1;
+      const t = missionIndex === BALLOON_MISSION ? flightTime(clockSec) : -1;
       const s = balloonAt(t, wind, cur);
       obj.visible = !!s.visible;
       if (!s.visible) return;

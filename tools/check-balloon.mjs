@@ -6,19 +6,16 @@
 //
 //   node tools/check-balloon.mjs
 import { BALLOON, balloonAt, burnerAt } from '../src/world/balloon.js';
-import { DUSTER } from '../src/world/duster.js';
-import { OPENING } from '../src/game/opening.js';
 
 let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } };
 
 ok(!balloonAt(-1).visible, 'hidden before it appears');
 ok(balloonAt(0).visible, 'visible when it appears');
-ok(OPENING.SKY_CLEAR < 120, 'the storm has cleared inside the first two minutes');
 
-// Distance from the highway point near the start: 0.6 to 3 km while it is early
-// (it starts about 1.2 km off and drifts toward the road).
-const r = DUSTER.road;
+// Distance from the Ridge Road point mission 2 looks east from: 0.6 to 3 km
+// while it is early (it starts about 1.3 km off and drifts toward the car).
+const r = BALLOON.seenFrom;
 const dist = (s) => Math.hypot(s.x - r.x, s.y - r.y);
 // Fenwick's wind rolls 260 to 320 each mission (src/ambient/ambient.js), so check the whole range.
 for (const wind of [260, 290, 320]) {

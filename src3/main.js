@@ -57,7 +57,7 @@ import { shaftStrength } from './world3d/sunShaftMath.js';
 import { createPlanes3D } from './world3d/planes3d.js';
 import { createRoadCrew } from './world3d/roadcrew3d.js'; // showpiece: the road crew (#95)
 import { createDuster3D } from './world3d/duster3d.js'; // #90 crop duster, mission 1
-import { createBalloon3D } from './world3d/balloon3d.js'; // #101 hot-air balloon, mission 1
+import { createBalloon3D } from './world3d/balloon3d.js'; // #101 hot-air balloon, mission 2
 import { createTow } from './tow3d.js';
 import { createOnFoot } from './onfoot.js';
 import { WALK, localsAround, carGap } from '../src/game/onfoot.js';
