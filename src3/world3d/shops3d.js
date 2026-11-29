@@ -137,7 +137,7 @@ function paintName(batch, b, base, a, { W, F, look }, name) {
   const bw = boards ? W * 0.78 : W - 0.88 - 0.3;
   const bh = boards ? 0.9 : BAND - 0.16;
   const up = boards ? SH + 0.35 + bh / 2 : SH + 0.08 + (BAND - 0.16) / 2;
-  const out = boards ? F - 0.26 : F - 0.07;
+  const out = boards ? F - 0.42 : F - 0.07; // proud of the band rail
   const text = name.toUpperCase();
   const ink = look.cornice;
   const board = look.sign;
