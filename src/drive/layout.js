@@ -424,7 +424,7 @@ export function basePads(world) {
   const pads = [];
   for (const b of world.buildings) {
     if (b.kind === 'gas') pads.push({ kind: 'concrete', x: b.x, y: b.y - 2, w: b.w + 12, h: b.h + 10, angle: b.angle || 0 });
-    if (b.kind === 'shop' || b.kind === 'store' || b.kind === 'diner') {
+    if ((b.kind === 'shop' || b.kind === 'store' || b.kind === 'diner') && !b.row) { // not a Main Street store (#105)
       pads.push({ kind: 'gravel', x: b.x - 4, y: b.y, w: b.w + 14, h: b.h + 8, angle: b.angle || 0 });
     }
   }

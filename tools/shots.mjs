@@ -398,12 +398,12 @@ const VIEWS = [
   // store (br_store, front south onto the highway) needs
   // SHOTS_QUERY='opening=off&spot=brandt'. Close 3/4, straight on, and from
   // the road driving into town.
-  { name: 'shop_m_close', car: { x: 2302, y: 680, heading: 0 }, cam: [2318, 2.0, 586], look: [2333, 3.0, 601] },
-  { name: 'shop_m_front', car: { x: 2302, y: 680, heading: 0 }, cam: [2311, 2.2, 600], look: [2332, 3.6, 600] },
-  { name: 'shop_m_road', car: { x: 2302, y: 680, heading: 0 }, cam: [2302, 1.4, 680], look: [2336, 3, 600] },
-  { name: 'shop_c_close', car: { x: 4740, y: 1166, heading: 90 }, cam: [4819, 2.0, 1182], look: [4835, 3.0, 1197] },
-  { name: 'shop_c_front', car: { x: 4740, y: 1166, heading: 90 }, cam: [4835, 2.2, 1176], look: [4835, 3.6, 1196] },
-  { name: 'shop_c_road', car: { x: 4740, y: 1166, heading: 90 }, cam: [4740, 1.4, 1166], look: [4835, 3, 1200] },
+  { name: 'shop_m_close', car: { x: 2302, y: 680, heading: 0 }, cam: [2301, 2.0, 640], look: [2310, 3.0, 603] },
+  { name: 'shop_m_front', car: { x: 2302, y: 680, heading: 0 }, cam: [2293, 2.2, 600], look: [2309, 3.6, 600] },
+  { name: 'shop_m_road', car: { x: 2302, y: 680, heading: 0 }, cam: [2302, 1.4, 680], look: [2312, 3, 600] },
+  { name: 'shop_c_close', car: { x: 4740, y: 1166, heading: 90 }, cam: [4812, 2.0, 1160], look: [4830, 3.0, 1180] },
+  { name: 'shop_c_front', car: { x: 4740, y: 1166, heading: 90 }, cam: [4835, 2.2, 1160], look: [4835, 3.6, 1180] },
+  { name: 'shop_c_road', car: { x: 4740, y: 1166, heading: 90 }, cam: [4740, 1.4, 1166], look: [4830, 3, 1182] },
   { name: 'shop_b_close', car: { x: 1860, y: 1603, heading: 270 }, cam: [1781, 2.0, 1590], look: [1766, 3.0, 1574] },
   { name: 'shop_b_front', car: { x: 1860, y: 1603, heading: 270 }, cam: [1765, 2.2, 1595], look: [1765, 3.6, 1574] },
   { name: 'shop_b_road', car: { x: 1860, y: 1603, heading: 270 }, cam: [1860, 1.4, 1603], look: [1765, 3, 1570] },
@@ -506,6 +506,8 @@ const VIEWS = [
   // Millbrook as a town (SPEC 9t): up Highway 9 into the junction, Church Street east-west, and from the air.
   { name: 'millbrook_street', car: { x: 2310, y: 800, heading: 0 }, cam: [2311, 2.4, 790], look: [2300, 3, 640] },
   { name: 'millbrook_church_st', car: { x: 2152, y: 703, heading: 90 }, cam: [2168, 2.4, 703], look: [2310, 3, 690] },
+  { name: 'millbrook_row', car: { x: 2310, y: 700, heading: 0 }, cam: [2301, 2.4, 690], look: [2310, 4, 610] },
+  { name: 'millbrook_row_air', car: { x: 2310, y: 800, heading: 0 }, cam: [2280, 26, 690], look: [2315, 0, 615] },
   // The feed mill (#108): close from Creek Road, from Highway 9 coming north, from Ridge Road, from the air.
   { name: 'feedmill_close', car: { x: 2060, y: 716, heading: 90 }, cam: [2072, 2.4, 718], look: [2092, 9, 752] },
   { name: 'feedmill_hwy9', car: { x: 2375, y: 1000, heading: 0 }, cam: [2380, 2.4, 880], look: [2090, 14, 752] },

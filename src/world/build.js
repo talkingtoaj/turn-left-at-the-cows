@@ -7,6 +7,7 @@ import { nearestOnPolyline, headingOf, polylineCrossings, localToWorld, DEG } fr
 import { TOPICS } from './topics.js';
 import { generateFill, fieldDefaults } from './fill.js';
 import { airfieldOf, seededWindFrom } from './airfield.js';
+import { mainStreetBuildings } from './mainStreet.js';
 import { feedmillOff, withoutFeedmill } from './feedmill.js';
 
 const STEP = 9; // metres per polyline piece after smoothing
@@ -231,6 +232,8 @@ export function buildWorld(source) {
   w.fields = w.fields.concat(fill.fields);
   w.props = fill.props;
   w.powerLines = fill.powerLines;
+  // Main Street rows (#105): placed after the fill, so they never move a prop or a pole.
+  if (src.mainStreets) w.buildings = [...w.buildings, ...mainStreetBuildings(w, src.mainStreets)];
 
   // A region with an airfield gets a prevailing wind from its seed: the
   // planes land into it, and the ambient wind (smoke, the windsock) blows
