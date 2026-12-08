@@ -3,13 +3,16 @@
 //     BRIDGE OUT sign (in the car or on foot). It stays up after you pass,
 //     waits while a card or the map is up, and goes before map_wrong (the
 //     washed-out bridge just past the sign is a shift).
+//   - the new player's first steps (8 Dec 2026): earl_map (a card) after the
+//     first talk with Earl, map_notebook the moment the map opens, fisher (a card) where
+//     Creek Road drops to Dot's bridge (cutting in over bridge_out).
 // Drives the tip engine frame by frame up Creek Road past the real sign.
 //
 //   npm run check:tips
 //
 // Exits 1 when any check fails.
 
-import { createTips, TIP_CONTEXT, TIPS, BRIDGE_OUT_NEAR, bridgeOutStep } from '../src/game/tips.js';
+import { createTips, TIP_CONTEXT, TIPS, BRIDGE_OUT_NEAR, FISHER_NEAR, bridgeOutStep } from '../src/game/tips.js';
 import { setRegion } from '../src/world/world.js';
 
 let fails = 0;
@@ -112,6 +115,89 @@ const atBridge = [shift.at[0], shift.at[1] + 20];
   check(!b.some((f) => f.id === 'bridge_out'), 'second pass does not');
   const c = drive(createTips({ storage }), south, atBridge);
   check(!c.some((f) => f.id === 'bridge_out'), 'a later visit does not');
+}
+
+// Runs the engine over a list of [seconds, context changes] steps, 10 frames
+// a second; each step's changes hold until the next. Returns the tip per frame.
+function play(tips, steps, t0 = 0) {
+  const out = [];
+  let c = { ...TIP_CONTEXT };
+  for (const [secs, change] of steps) {
+    c = { ...c, ...change };
+    for (let i = 0; i < secs * 10; i++) {
+      const t = t0 + out.length * 0.1;
+      const got = tips.update(c, t);
+      out.push({ t, id: got ? got.id : null });
+    }
+  }
+  return out;
+}
+const firstAt = (s, id) => { const f = s.find((x) => x.id === id); return f ? f.t : -1; };
+
+// Earl: talking (busy), then out of the talk: earl_map; M opens the map at
+// once: earl_map goes and map_notebook comes with no gap; the Notebook opens:
+// it goes.
+{
+  const s = play(createTips({ storage: memStorage() }), [
+    [5, { onFoot: true, busy: true, talkedTo: 1, firstMission: true, earlTalked: true }],
+    [4, { busy: false }],
+    [3, { busy: true, mapOpen: true, mapOpened: true, sketchTab: true }],
+    [3, { notebookUsed: true }],
+  ]);
+  const g = firstAt(s, 'earl_map');
+  check(g >= 5 && g < 6.5, `earl_map shows once the talk with Earl ends (at ${g})`);
+  check(!s.some((f) => f.id === 'earl_map' && f.t >= 9.05), 'earl_map goes when the map opens');
+  const n = firstAt(s, 'map_notebook');
+  check(n >= 9 && n < 10.5, `map_notebook shows as the map opens, no gap (at ${n})`);
+  check(!s.some((f) => f.id === 'map_notebook' && f.t >= 12.05), 'map_notebook goes once the Notebook opens');
+}
+// Not before Earl, and never with nobody talked to.
+{
+  const s = play(createTips({ storage: memStorage() }), [[10, { mapOpen: true, busy: true, sketchTab: true, firstMission: true }]]);
+  check(!s.some((f) => f.id === 'map_notebook'), 'no map_notebook before Earl');
+  const s2 = play(createTips({ storage: memStorage() }), [[10, { talkedTo: 1, firstMission: true }]]);
+  check(!s2.some((f) => f.id === 'earl_map'), 'no earl_map after talking to someone else');
+}
+// Up Creek Road: past the BRIDGE OUT sign, then the drop to Dot's bridge.
+{
+  const dot = W.locals.find((l) => l.id === 'dot');
+  check(!!dot, 'Fenwick has Dot');
+  const tips = createTips({ storage: memStorage() });
+  const mem = {};
+  const a = [sign.x - 10, sign.y + 200];
+  const b = [dot.x, dot.y + 15];
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const out = [];
+  for (let i = 0; i <= len / 8 / 0.1 + 100; i++) {
+    const t = i * 0.1;
+    const k = Math.min(1, (t * 8) / len);
+    const x = a[0] + (b[0] - a[0]) * k;
+    const y = a[1] + (b[1] - a[1]) * k;
+    const c = {
+      ...TIP_CONTEXT, speed: k < 1 ? 8 : 0, firstMission: true,
+      bridgeOutAge: bridgeOutStep(mem, Math.hypot(x - sign.x, y - sign.y), t),
+      fisherD: y > dot.y ? Math.hypot(x - dot.x, y - dot.y) : Infinity,
+    };
+    const got = tips.update(c, t);
+    out.push({ t, id: got ? got.id : null, d: Math.hypot(x - dot.x, y - dot.y) });
+  }
+  const bo = out.findIndex((f) => f.id === 'bridge_out');
+  const fi = out.findIndex((f) => f.id === 'fisher');
+  check(bo >= 0, 'bridge_out still shows at the sign');
+  check(fi > bo, 'fisher comes after bridge_out');
+  if (fi >= 0) check(out[fi].d < FISHER_NEAR + 10, `fisher shows near Dot (${out[fi].d.toFixed(0)} m)`);
+  check(out.filter((f) => f.id === 'fisher').length >= 60, 'fisher stays up 6 s or more');
+  const done = play(tips, [[10, { fisherD: 20, fisherTalked: true }]], 1000);
+  check(!done.some((f) => f.id === 'fisher'), 'no fisher once Dot is talked to');
+}
+
+// Mission 2 is in Fenwick too, with Earl and Dot: none of the three there.
+{
+  const s = play(createTips({ storage: memStorage() }), [
+    [5, { talkedTo: 1, earlTalked: true, fisherD: 30 }],
+    [5, { busy: true, mapOpen: true, sketchTab: true }],
+  ]);
+  check(!s.some((f) => ['earl_map', 'map_notebook', 'fisher'].includes(f.id)), 'no first-steps tips outside mission 1');
 }
 
 if (fails) {

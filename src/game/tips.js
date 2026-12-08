@@ -4,7 +4,11 @@
 // main.js fills the context each frame.
 //
 // A tip: { id, text, max (times ever shown), when(c) -> bool, secs (optional:
-// how long it stays up, default SHOW_S) }. `c` is the
+// how long it stays up, default SHOW_S), now (optional: skips the quiet gap
+// and cuts in over a tip already up), onMap (optional: drawn over the map),
+// card (optional: drops onto the screen as a card that pauses the game,
+// src/ui/tipCard.js, instead of the small tag; cardKey: a key that also
+// closes it and goes on to the game, so M on "Press M" opens the map) }. `c` is the
 // context (see TIP_CONTEXT below). To add one, add a line to TIPS.
 //
 // Remembered in localStorage (`tlatc.tips.v1`: { off, n: { id: times } }),
@@ -38,7 +42,19 @@ export const TIP_CONTEXT = {
   radioOn: false, // the car radio is on and you're in the car
   radioSignal: 1, // 0..1, the strongest station's signal here (0: out of range, only static)
   bridgeOutAge: Infinity, // seconds since you last went by a BRIDGE OUT sign (bridgeOutStep)
+  firstMission: false, // mission 1 is on (the new player's tips are for it only)
+  earlTalked: false, // you have talked to Earl at Ashford's gas station this mission
+  mapOpen: false, // the map is open right now
+  mapOpened: false, // the map has been opened since you talked to Earl
+  sketchTab: false, // the map shows the sketch tab (where the Notebook button is)
+  notebookUsed: false, // the map's Notebook has been opened at least once this visit
+  fisherD: Infinity, // metres to Dot, fishing on the old bridge, coming up Creek Road from the south
+  fisherTalked: false, // you have talked to Dot this mission
 };
+
+// How close to Dot the fisher tip comes: where Creek Road drops to the
+// creek after its last rise and the old bridge comes into view.
+export const FISHER_NEAR = 60;
 
 // How close counts as passing a BRIDGE OUT sign (#87). Signs read from about
 // 15 m; a little more catches a car going by fast.
@@ -53,6 +69,25 @@ export function bridgeOutStep(mem, d, now) {
 }
 
 export const TIPS = [
+  // The owner's words (8 Dec 2026), the new player's first steps on
+  // mission 1. Line ids T0-tip-earl-map, T0-tip-map-notebook, T0-tip-fisher
+  // (shipped on the owner's say-so, not via the review page). `now`: the tip
+  // skips the quiet gap and cuts in over a tip already up (the map one comes
+  // the moment the map opens; the fisher card over bridge_out). `card`: a
+  // card dropped on screen, as the owner asked. `onMap`: drawn over the map,
+  // by its Notebook button.
+  { id: 'earl_map', max: 1, now: true, card: true, cardKey: 'm',
+    // line id: T0-tip-earl-map
+    text: "Press M to open your map and update it with Earl's directions.",
+    when: (c) => !c.busy && c.firstMission && c.earlTalked && !c.mapOpened },
+  { id: 'map_notebook', max: 1, secs: 14, now: true, onMap: true,
+    // line id: T0-tip-map-notebook
+    text: 'Click Notebook to review recent conversations while you draw your map.',
+    when: (c) => c.mapOpen && c.sketchTab && !c.notebookUsed && c.firstMission && c.earlTalked },
+  { id: 'fisher', max: 1, now: true, card: true,
+    // line id: T0-tip-fisher
+    text: 'I see someone fishing from the bridge. Maybe they know which way I should go.',
+    when: (c) => !c.busy && c.firstMission && !c.fisherTalked && c.fisherD < FISHER_NEAR },
   // The owner's words (#87, approved on the review page): the first time you
   // pass the BRIDGE OUT sign. First, so it wins over map_wrong just after.
   { id: 'bridge_out', max: 1, secs: 11,
@@ -171,7 +206,7 @@ export function createTips({ storage = defaultStorage(), tips = TIPS } = {}) {
         if (t >= current.until || !current.tip.when(c)) {
           current = null;
           quietUntil = t + GAP_S;
-        } else return current.tip;
+        }
       }
       for (const tip of tips) {
         if (!tip.when(c)) {
@@ -180,8 +215,10 @@ export function createTips({ storage = defaultStorage(), tips = TIPS } = {}) {
         }
         if (!since.has(tip.id)) since.set(tip.id, t);
       }
-      if (t < quietUntil) return null;
+      // Only a `now` tip may cut in over the one up, or into the quiet gap.
+      const onlyNow = !!current || t < quietUntil;
       for (const tip of tips) {
+        if (onlyNow && (!tip.now || (current && current.tip === tip))) continue;
         if (!since.has(tip.id) || t - since.get(tip.id) < HOLD_S) continue;
         if ((data.n[tip.id] || 0) >= tip.max) continue;
         if (lastShown.has(tip.id) && t - lastShown.get(tip.id) < AGAIN_S) continue;
@@ -191,7 +228,7 @@ export function createTips({ storage = defaultStorage(), tips = TIPS } = {}) {
         current = { tip, until: t + (tip.secs || SHOW_S) };
         return tip;
       }
-      return null;
+      return current ? current.tip : null;
     },
     // The player closed it: never mind the rest of its time.
     dismiss(t) {
