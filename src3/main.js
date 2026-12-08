@@ -70,6 +70,7 @@ import { createLightning3D } from './world3d/lightning3d.js';
 import { createTips, TIP_CONTEXT, setTipsEnabled, resetTips, bridgeOutStep } from '../src/game/tips.js';
 import { playerMarks } from '../src/game/startSketch.js';
 import { createTipsView } from './hud/tips.js';
+import { openTipCard } from '../src/ui/tipCard.js';
 import { warningLights } from '../src/game/damage.js';
 import { FLY_MS, MENU_FOV, flyState, lerp3, eyePose } from './keystart.js';
 
@@ -348,6 +349,8 @@ const tipCtx = { ...TIP_CONTEXT };
 const shiftTip = { n: 0, at: -Infinity };
 // When you last went by a BRIDGE OUT sign (#87, bridgeOutStep).
 const bridgeOutMem = {};
+// The card tip opened last (src/ui/tipCard.js), so one tip opens one card.
+let cardTipShown = null;
 const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 // ---------- input ----------
@@ -739,6 +742,16 @@ function updateTips(dt) {
   }
   c.driveLocalD = Infinity;
   c.footLocalD = Infinity;
+  c.fisherD = Infinity;
+  c.firstMission = state.missionIndex === 0;
+  c.earlTalked = state.talkedTo.has('earl');
+  c.fisherTalked = state.talkedTo.has('dot');
+  // The map and its Notebook, for the new player's tips (earl_map, map_notebook).
+  c.mapOpen = map.isOpen();
+  if (c.mapOpen) c.mapOpened = true;
+  if (!c.earlTalked) c.mapOpened = false; // only an opening after Earl's directions counts
+  c.sketchTab = c.mapOpen && map.tab() === 'sketch';
+  if (c.mapOpen && map.notebookOpen()) c.notebookUsed = true;
   if (amb) {
     const vx = foot.active ? foot.walker.x : car.x;
     const vy = foot.active ? foot.walker.y : car.y;
@@ -749,6 +762,8 @@ function updateTips(dt) {
       const d = Math.hypot(p.x - vx, p.y - vy);
       if (foot.active) c.footLocalD = Math.min(c.footLocalD, d);
       else c.driveLocalD = Math.min(c.driveLocalD, d);
+      // Dot on the old bridge, seen coming up Creek Road from Ashford (south, +y).
+      if (l.id === 'dot' && vy > p.y) c.fisherD = d;
     }
   }
   c.carD = foot.active ? carGap(car, foot.walker.x, foot.walker.y) : Infinity;
@@ -775,7 +790,29 @@ function updateTips(dt) {
     if (s.lines && /BRIDGE OUT/.test(s.lines[0])) bridgeOutD = Math.min(bridgeOutD, Math.hypot(s.x - vx, s.y - vy));
   }
   c.bridgeOutAge = bridgeOutStep(bridgeOutMem, bridgeOutD, now);
-  tipsView.show(tips.update(c, now));
+  const tip = tips.update(c, now);
+  if (tip && tip.card) {
+    // A card tip drops on screen and pauses the game till it's closed. The
+    // pause makes the tip's `when` false, so the engine lets it go next frame.
+    if (tip.id !== cardTipShown) {
+      cardTipShown = tip.id;
+      runtime.paused = true;
+      state.inputLocked = true;
+      openTipCard(tip.text, {
+        key: tip.cardKey || null,
+        onClose: (by) => {
+          runtime.paused = false;
+          state.inputLocked = false;
+          // M on the "Press M" card: hand the key on to the HUD, which opens the map.
+          if (by === 'm') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', code: 'KeyM' }));
+        },
+      });
+    }
+    tipsView.show(null);
+  } else {
+    if (!tip) cardTipShown = null;
+    tipsView.show(tip, tip && tip.onMap ? map.notebookButton() : null);
+  }
 }
 
 // ---------- start screen backdrop ----------

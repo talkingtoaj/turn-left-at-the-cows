@@ -1180,6 +1180,16 @@ export function createMapOverlay(root, { onClose, rain = () => 0 } = {}) {
     open: openMap,
     close,
     isOpen: () => open,
+    // For the notebook tip (src/game/tips.js): is the Notebook open, which
+    // tab is up, and where the Notebook button is on screen (CSS px: its
+    // middle x and the paper's top edge under it).
+    notebookOpen: () => notebookOpen,
+    tab: () => tab,
+    notebookButton: () => {
+      const r = canvas.getBoundingClientRect();
+      const k = r.width / W;
+      return { x: r.left + (NOTE_BTN.x + NOTE_BTN.w / 2) * k, y: r.top + PAPER.y * k };
+    },
     tabs: () => TABS.map((t) => ({ id: t.id, x: t.x, w: t.w, y: PAPER.y - 15 })), // for tools/shots-controls.mjs
   };
 }

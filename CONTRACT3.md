@@ -24,7 +24,7 @@ Heading h (deg) → car rotation.y = -h * PI/180 if the car model faces -Z at ro
 |---|---|---|
 | `src3/main.js` + `src3/world3d/*` | 3D agent | Entry point. Renderer, scene, world meshes, car, camera, main loop. |
 | `src3/hud/*` | HUD agent | `createHUD(root, { openMap })` returns `{ update(dt) }` |
-| `src3/map/*` | Map agent | `createMapOverlay(root, { onClose })` returns `{ open(), close(), isOpen() }` |
+| `src3/map/*` | Map agent | `createMapOverlay(root, { onClose })` returns `{ open(), close(), isOpen(), notebookOpen(), tab(), notebookButton(), tabs() }` (the last four for the tips and the screenshot tools) |
 
 `root` is the `#ui` div (fixed, full screen, sits above the canvas).
 
