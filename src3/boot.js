@@ -16,6 +16,7 @@ import { clearIntroSeen } from '../src/ui/introCard.js';
 import { missionIndexById } from '../src/game/missionList.js';
 import { prefetchSounds } from '../src/audio/sounds.js';
 import { keyStartMode } from './keystart.js';
+import { startGift } from '../src/ui/gift.js';
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('reset') === 'progress') {
@@ -67,6 +68,9 @@ const splash = showSplash({
     await g.startGame(index, ks ? { ...ks, fly: keystart === 'fly' } : undefined);
   },
 });
+
+// The Christmas gift greeting, over the start screen (src/ui/gift.js).
+startGift();
 
 // Caveat for the in-game map's canvas text (canvas does not fetch fonts itself).
 document.fonts?.load?.('22px Caveat').catch(() => {});

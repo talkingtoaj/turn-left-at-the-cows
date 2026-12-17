@@ -399,7 +399,9 @@ export function showSplash({ version = '3d', load, preferred = null, phone = fal
     const msg = el('span', 'sp-hint', box);
     msg.setAttribute('role', 'status');
     share.addEventListener('click', async () => {
-      const url = location.origin + location.pathname;
+      // Keep a gift card's ?gift= code, so the greeting shows again on the computer.
+      const gift = new URLSearchParams(location.search).get('gift');
+      const url = location.origin + location.pathname + (gift ? `?gift=${encodeURIComponent(gift)}` : '');
       try {
         if (navigator.share) {
           await navigator.share({ title: TITLE, text: SHORT_LINE, url });
